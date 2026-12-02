@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CapCut: стоп-кадр, про який мало хто знає</title>
+<style>
+/* Design tokens shared by the form UI and every generated lesson (inlined there). */
+:root {
+  color-scheme: light dark;
+  --color-bg: #fbfaf7;
+  --color-fg: #1d1d1f;
+  --color-muted: #5c5c66;
+  --color-accent: #1f5fbf;
+  --color-error-bg: #fdecea;
+  --color-error-fg: #8a1c12;
+  --color-surface: #ffffff;
+  --color-on-accent: #ffffff;
+  --shadow: 0 2px 10px rgb(0 0 0 / 8%);
+  --color-link-bg: #eff6ff;
+  --color-link-fg: #1d4ed8;
+  --color-note-bg: #f8fafc;
+  --color-note-border: #e2e8f0;
+  --color-print-ink: #000000; /* handout: black and white in every theme */
+  --color-print-paper: #ffffff;
+
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --text-base: 1.25rem; /* projector-friendly */
+  --text-lg: 1.6rem;
+  --text-xl: 2.4rem;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 2rem;
+  --radius: 8px;
+}
+
+/* Dark theme: the system setting, unless a page's theme toggle chose light (data-theme). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #16171a;
+    --color-fg: #ececf0;
+    --color-muted: #a0a0ab;
+    --color-accent: #7aa8ff;
+    --color-error-bg: #3a1714;
+    --color-error-fg: #ffb4a8;
+    --color-surface: #202227;
+    --color-on-accent: #0b1220;
+    --shadow: 0 2px 10px rgb(0 0 0 / 40%);
+    --color-link-bg: #1a2740;
+    --color-link-fg: #9cc2ff;
+    --color-note-bg: #1b1d22;
+    --color-note-border: #33363e;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #16171a;
+  --color-fg: #ececf0;
+  --color-muted: #a0a0ab;
+  --color-accent: #7aa8ff;
+  --color-error-bg: #3a1714;
+  --color-error-fg: #ffb4a8;
+  --color-surface: #202227;
+  --color-on-accent: #0b1220;
+  --shadow: 0 2px 10px rgb(0 0 0 / 40%);
+  --color-link-bg: #1a2740;
+  --color-link-fg: #9cc2ff;
+  --color-note-bg: #1b1d22;
+  --color-note-border: #33363e;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font: var(--text-base) / 1.5 var(--font-body);
+}
+
+.page {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-2);
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.2;
+}
+
+.error {
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  background: var(--color-error-bg);
+  color: var(--color-error-fg);
+}
+
+/* Generated lesson pages (student.html, teacher.html). Uses tokens from tokens.css only. */
+
+body.lesson-page {
+  line-height: 1.55;
+}
+
+.lesson-header {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.lesson-header h1 {
+  margin: var(--space-1) 0;
+}
+
+.lesson-label {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+}
+
+.lesson-subtitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  opacity: 0.9;
+}
+
+/* Students could not find the practical: a jump button up top, a framed block below. */
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.jump-practice {
+  display: inline-block;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+
+.jump-practice:hover,
+.jump-practice:focus-visible {
+  outline: 3px solid var(--color-on-accent);
+  outline-offset: 2px;
+}
+
+.block-practice {
+  scroll-margin-top: var(--space-2);
+  border: 4px solid var(--color-accent);
+}
+
+.block-practice > h2 {
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-xl);
+}
+
+@media print {
+  .jump-practice {
+    display: none;
+  }
+}
+
+.muted,
+.task-kind,
+.duration {
+  color: var(--color-muted);
+}
+
+.block {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: 0;
+  font-size: var(--text-lg);
+  color: var(--color-accent);
+}
+
+.icon {
+  font-size: 1.1em;
+}
+
+a {
+  color: var(--color-accent);
+  overflow-wrap: anywhere;
+}
+
+.block-goals li,
+.key-ideas li {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.task,
+.answer {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px dashed var(--color-muted);
+}
+
+.task:last-child,
+.answer:last-child {
+  border-bottom: 0;
+}
+
+.task-kind {
+  margin: 0;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.8em;
+  letter-spacing: 0.05em;
+}
+
+/* A bonus for those who finished the practical early (extra-task): no levels, one card. */
+.extra-task {
+  padding: var(--space-2);
+  border: 2px dashed var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-note-bg);
+}
+
+.extra-task h3 {
+  margin-top: 0.25rem;
+}
+
+.deliverable,
+.real-life {
+  padding: var(--space-1) var(--space-2);
+  border-left: 4px solid var(--color-accent);
+}
+
+pre {
+  overflow-x: auto;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-muted);
+  background: var(--color-bg);
+}
+
+code {
+  font-family: var(--font-mono);
+  /* No ligatures: students must see `>=`, not a `≥` they cannot type. */
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+.theory table,
+.block table {
+  border-collapse: collapse;
+  margin: var(--space-1) 0;
+}
+
+.block th,
+.block td {
+  padding: 0.25rem var(--space-1);
+  border: 1px solid var(--color-muted);
+  text-align: left;
+}
+
+/* Resources as link plaques, after the teacher's own site (psihey.github.io). */
+.resources {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.resource-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius);
+  background: var(--color-link-bg);
+  color: var(--color-link-fg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.resource-link:hover,
+.resource-link:focus-visible {
+  outline: 2px solid var(--color-link-fg);
+  outline-offset: 2px;
+}
+
+.resource-emoji {
+  font-size: 1.2em;
+}
+
+.resource-hint {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.85em;
+  font-weight: 400;
+}
+
+.resource-note {
+  margin-top: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-note-border);
+  border-radius: var(--radius);
+  background: var(--color-note-bg);
+}
+
+/* own-pictures: the teacher's own picture, embedded in the page. */
+.lesson-picture {
+  margin: 0;
+}
+
+.lesson-picture img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--color-note-border);
+  border-radius: var(--radius);
+}
+
+.lesson-picture figcaption {
+  margin-top: 0.25rem;
+  font-weight: 700;
+}
+
+/* QR codes stay dark on white in both themes so phones can read them from the projector. */
+.resource-qr {
+  width: 14rem;
+  max-width: 100%;
+  margin-top: var(--space-1);
+  background: #fff;
+}
+
+.resource-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.self-check {
+  list-style: none;
+  padding-left: 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.timeline {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.timeline th,
+.timeline td {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--color-muted);
+  text-align: left;
+  vertical-align: top;
+}
+
+.minutes {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.link-flag {
+  display: block;
+  color: var(--color-error-fg);
+  font-weight: 600;
+}
+
+.theme-toggle {
+  position: fixed;
+  top: var(--space-1);
+  right: var(--space-1);
+  padding: 0.25rem var(--space-1);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 0.8em;
+  cursor: pointer;
+}
+
+.checklist {
+  list-style: none;
+  padding-left: 0;
+}
+
+.checklist li {
+  margin-bottom: var(--space-1);
+}
+
+@media print {
+  .theme-toggle {
+    display: none;
+  }
+}
+
+/* Diagrams built from plain text (lesson-feedback-1 AC-05). */
+.scheme {
+  margin: var(--space-2) 0;
+}
+
+.scheme-title {
+  font-weight: 700;
+  margin-bottom: var(--space-1);
+}
+
+.scheme-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.scheme-step {
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-weight: 600;
+}
+
+.scheme-arrow {
+  color: var(--color-accent);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.scheme-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-2);
+}
+
+.scheme-column {
+  padding: var(--space-2);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.scheme-column h4 {
+  margin: 0 0 var(--space-1);
+}
+
+/* On a phone a flow reads top to bottom. */
+@media (max-width: 30rem) {
+  .scheme-flow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .scheme-arrow {
+    transform: rotate(90deg);
+    text-align: center;
+  }
+}
+
+/* Student answers on a phone (lesson-feedback-1 AC-07, AC-08). */
+.answer-box {
+  margin-top: var(--space-2);
+}
+
+.answer-box label,
+.student-name label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.answer-box textarea,
+.student-name input,
+.copy-fallback {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-1);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+}
+
+.student-name {
+  margin-bottom: var(--space-2);
+}
+
+.send-button {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.copy-status {
+  min-height: 1.5em;
+  font-weight: 600;
+}
+
+@media print {
+  .block-send,
+  .answer-box {
+    display: none;
+  }
+}
+
+.resources-inline {
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+/* Printable handout: a white A4 sheet, black and white (handout-and-theory AC-02). */
+.handout {
+  max-width: 48rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-print-ink);
+  background: var(--color-print-paper);
+  color: var(--color-print-ink);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.handout *,
+.handout a {
+  color: var(--color-print-ink);
+  background: transparent;
+  border-color: var(--color-print-ink);
+}
+
+.handout-title {
+  margin-top: 0;
+}
+
+.handout table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.handout th,
+.handout td {
+  border: 1px solid var(--color-print-ink);
+  padding: 0.25rem 0.5rem;
+}
+
+/* Printable test and its key (printable-quiz AC-06): white sheets, black and white. */
+.quiz-sheet,
+.quiz-key {
+  max-width: 48rem;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-print-ink);
+  background: var(--color-print-paper);
+  color: var(--color-print-ink);
+  line-height: 1.4;
+}
+
+.quiz-sheet *,
+.quiz-key * {
+  color: var(--color-print-ink);
+  background: transparent;
+  border-color: var(--color-print-ink);
+}
+
+.quiz-title {
+  margin-top: 0;
+}
+
+.quiz-instruction {
+  margin: var(--space-2) 0 var(--space-1);
+  font-style: italic;
+}
+
+.quiz-question {
+  margin-bottom: var(--space-2);
+  break-inside: avoid;
+}
+
+.quiz-text {
+  margin: 0 0 0.25rem;
+}
+
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem var(--space-2);
+  margin: 0;
+  padding-left: var(--space-2);
+  list-style: none;
+}
+
+.quiz-match,
+.quiz-key table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.quiz-match td,
+.quiz-key th,
+.quiz-key td {
+  border: 1px solid var(--color-print-ink);
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.quiz-answer {
+  margin: 0.25rem 0 0;
+}
+
+.print-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Worked examples under the theory (rich-theory). */
+.examples {
+  margin-top: var(--space-3);
+}
+
+.example {
+  margin: var(--space-2) 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-note-border);
+  background: var(--color-note-bg);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.example h4 {
+  margin-top: 0;
+}
+
+.example-number {
+  color: var(--color-accent);
+}
+
+.example-explanation {
+  margin-top: var(--space-1);
+}
+
+/* The single practical as numbered steps (step-by-step-practice). */
+.task-steps {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-3);
+}
+
+.task-steps > li {
+  margin-bottom: var(--space-2);
+  padding-left: var(--space-1);
+}
+
+.task-steps > li::marker {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.step-title {
+  margin: 0 0 0.25rem;
+}
+
+.step-result {
+  margin: 0.25rem 0 0;
+  padding-left: var(--space-1);
+  border-left: 3px solid var(--color-accent);
+}
+
+/* graded-practice: points badge, success condition and rubric. */
+.task-points {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.task-success {
+  margin: var(--space-2) 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 4px solid var(--color-accent);
+  background: var(--color-note-bg);
+}
+
+.task-success h4 {
+  margin: 0.25rem 0;
+}
+
+.rubric-points {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* showcase: the teacher's board plan, in order. */
+.showcase-plan > li {
+  margin-bottom: var(--space-3);
+}
+
+.showcase-head {
+  margin: 0 0 var(--space-1);
+}
+
+/* A ready template the student copies (printable-quiz AC-02). */
+.starter {
+  margin: var(--space-2) 0;
+  padding: var(--space-2);
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.starter h4 {
+  margin-top: 0;
+}
+
+.starter table {
+  border-collapse: collapse;
+}
+
+.starter th,
+.starter td {
+  border: 1px solid currentColor;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Practical forms to fill in by hand: landscape A4, black and white, roomy cells. */
+.form-sheet {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-print-ink);
+  background: var(--color-print-paper);
+  color: var(--color-print-ink);
+  line-height: 1.4;
+}
+
+.form-sheet * {
+  color: var(--color-print-ink);
+  background: transparent;
+  border-color: var(--color-print-ink);
+}
+
+.form-lesson {
+  margin: 0;
+  font-size: 0.8em;
+}
+
+.form-title {
+  margin: 0.25rem 0;
+}
+
+.form-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-1) 0;
+}
+
+.form-sheet th,
+.form-sheet td {
+  height: 2.6rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-print-ink);
+  text-align: left;
+  vertical-align: top;
+}
+
+.form-sheet th {
+  height: auto;
+}
+
+.print-button {
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  cursor: pointer;
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@page form {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  .print-button {
+    display: none;
+  }
+
+  body.print-handout {
+    background: var(--color-print-paper);
+  }
+
+  body.print-handout .page > *:not(.block-handout),
+  body.print-handout .block-handout > :not(.handout) {
+    display: none;
+  }
+
+  body.print-handout .block-handout {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: var(--color-print-paper);
+  }
+
+  body.print-handout .handout {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    font-size: 11pt;
+    break-inside: avoid;
+  }
+
+  body.print-quiz,
+  body.print-key {
+    background: var(--color-print-paper);
+  }
+
+  body.print-quiz .page > *:not(.block-quiz),
+  body.print-key .page > *:not(.block-quiz),
+  body.print-quiz .block-quiz > :not(.quiz-sheet),
+  body.print-key .block-quiz > :not(.quiz-key) {
+    display: none;
+  }
+
+  body.print-quiz .block-quiz,
+  body.print-key .block-quiz {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: var(--color-print-paper);
+  }
+
+  body.print-quiz .quiz-sheet,
+  body.print-key .quiz-key {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 11pt;
+  }
+
+  body.print-quiz .quiz-sheet + .quiz-sheet {
+    break-before: page; /* every variant on its own sheet */
+  }
+
+  body.print-forms {
+    background: var(--color-print-paper);
+  }
+
+  body.print-forms .page > *:not(.block-forms),
+  body.print-forms .block-forms > :not(.form-sheet) {
+    display: none;
+  }
+
+  body.print-forms .block-forms {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: var(--color-print-paper);
+  }
+
+  body.print-forms .form-sheet {
+    page: form; /* landscape: wide tables get their columns */
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 11pt;
+  }
+
+  body.print-forms .form-sheet + .form-sheet {
+    break-before: page; /* every form on its own sheet */
+  }
+
+  body.print-forms .form-sheet td {
+    height: 11mm;
+  }
+
+  body.print-forms .form-sheet tr {
+    break-inside: avoid;
+  }
+
+  .starter-copy {
+    display: none;
+  }
+}
+
+</style>
+</head>
+<body class="lesson-page">
+<button type="button" id="theme-toggle" class="theme-toggle" aria-label="Змінити тему">Світла / темна тема</button>
+<main class="page">
+<header class="lesson-header">
+  <p class="lesson-label">УРОК 4 З 7 • 10 КЛАС • ЧАСТИНА БАГАТОУРОЧНОЇ ТЕМИ</p>
+  <h1>CapCut: стоп-кадр, про який мало хто знає</h1>
+<p class="lesson-subtitle">Одна маленька кнопка Freeze «зупиняє час» у ролику. Сьогодні розбираємо її детально: знайомимо глядача з героєм, робимо паузу перед кульмінацією і кадр-мем.</p>  <a class="jump-practice" href="#practice"><span aria-hidden="true">🛠️</span> Перейти до практичної роботи <span aria-hidden="true">↓</span></a>
+</header>
+
+<section class="block block-goals">
+  <h2><span class="icon" aria-hidden="true">🎯</span>Що ти засвоїш сьогодні</h2>
+  <ul>
+  <li>Знайти кнопку <strong>Freeze</strong> (стоп-кадр) і пояснити, що вона робить з таймлайном.</li>
+  <li>Обрати <strong>влучний момент</strong> для стоп-кадру, а не будь-який.</li>
+  <li>Зробити прийом «знайомство з героєм»: стоп-кадр + наближення + підпис.</li>
+  <li>Є комп'ютер: експортувати <code>Прізвище_тема_v4.mp4</code>. Немає комп'ютера: скласти розкадровку, за якою зробиш v4 на наступному уроці.</li>
+</ul>
+</section>
+
+<section class="block">
+  <h2><span class="icon" aria-hidden="true">💡</span>Що потрібно зрозуміти</h2>
+  <ul class="key-ideas">
+  <li><strong>Стоп-кадр</strong> — це один кадр відео, розтягнутий у часі. CapCut вирізає його з кліпу й робить окремим шматочком-«фото» (зазвичай на 3 с).</li>
+  <li>Стоп-кадр <strong>вставляється всередину</strong> кліпу, тому ролик стає довшим. Музика при цьому грає далі: вона на окремій доріжці.</li>
+  <li>Сам по собі стоп-кадр нудний. Він «працює» лише в парі: з <strong>текстом</strong>, <strong>наближенням</strong>, <strong>звуком</strong> або <strong>зміною кольору</strong>.</li>
+  <li>Найкращий момент для стоп-кадру — <strong>пік дії</strong>: стрибок у повітрі, м'яч перед воротами, кумедний вираз обличчя.</li>
+  <li>Стоп-кадр короткий: <strong>1–2 с</strong>. Довше — і глядач гортає далі.</li>
+</ul>
+  <div class="theory"><h3>Чому про неї мало хто знає</h3>
+<p>Кнопка Freeze на ПК — це маленький значок над таймлайном <strong>без підпису</strong> (його назву видно лише, якщо навести мишку). У мобільному CapCut вона захована в кінці стрічки інструментів, яку треба прогорнути. Тому більшість просто не помічає її, хоча функція безкоштовна і є в обох версіях.</p>
+
+<h3>Що відбувається з таймлайном</h3>
+<p>Було: <code>[ кліп А ][ кліп Б ]</code>. Ставиш повзунок усередину кліпу А і тиснеш Freeze. Стало: <code>[ А до ][ СТОП 3 с ][ А після ][ кліп Б ]</code>. Усе, що праворуч, зсунулося на 3 с.</p>
+
+<h3>Де кнопка</h3>
+<table>
+<thead><tr><th>Версія</th><th>Як зробити стоп-кадр</th></tr></thead>
+<tbody>
+<tr><td><strong>CapCut на ПК</strong></td><td>Виділи кліп → постав повзунок на потрібний кадр → значок <strong>Freeze</strong> на панелі над таймлайном (наведи мишку на значки, щоб побачити назву). Також можна клацнути кліп правою кнопкою й пошукати Freeze в меню.</td></tr>
+<tr><td><strong>CapCut на телефоні</strong></td><td>Торкнись кліпу → прогорни нижню панель інструментів праворуч → <strong>Freeze</strong> («Стоп-кадр»).</td></tr>
+</tbody>
+</table>
+<p><strong>Порада:</strong> на ПК клавіші <strong>← →</strong> посувають повзунок майже на один кадр, тож можна точно влучити в момент, коли герой у повітрі.</p>
+
+<h3>Чотири прийоми зі стоп-кадром</h3>
+<table>
+<thead><tr><th>Прийом</th><th>Що додаємо до стоп-кадру</th><th>Де бачив</th></tr></thead>
+<tbody>
+<tr><td><strong>1. Знайомство з героєм</strong></td><td>Підпис «Це Марта. Вона ще не знає, що…» + плавне наближення</td><td>Трейлери фільмів, влоги</td></tr>
+<tr><td><strong>2. «Почекай…»</strong></td><td>Пауза перед кульмінацією + звук «запис зупинився» (scratch)</td><td>Меми, «очікування / реальність»</td></tr>
+<tr><td><strong>3. Мем-момент</strong></td><td>Різке наближення на обличчя + чорно-білий кадр</td><td>Реакції в шортсах</td></tr>
+<tr><td><strong>4. Фінальний кадр</strong></td><td>Останній кадр зупиняється, на ньому назва або заклик</td><td>Реклама, кінцівки відео</td></tr>
+</tbody>
+</table>
+
+<h3>Детально: прийом «знайомство з героєм»</h3>
+<ol>
+  <li>Знайди момент, де героя (людину, тварину, річ) <strong>найкраще видно</strong> і кадр не розмазаний рухом. Стрілками ← → вибери точний кадр.</li>
+  <li>Виділи кліп і натисни <strong>Freeze</strong>. На таймлайні з'явиться кліп-«фото» на 3 с.</li>
+  <li>Потягни правий край стоп-кадру й укороти його до <strong>1,5 с</strong>.</li>
+  <li><strong>Наближення:</strong> клацни стоп-кадр → праворуч <strong>Video → Basic</strong>. Повзунок на початок стоп-кадру, натисни ромбик ◇ біля <strong>Scale</strong> (100%). Повзунок у кінець стоп-кадру, постав Scale <strong>115–125%</strong> (ромбик з'явиться сам).</li>
+  <li><strong>Підпис:</strong> <strong>Text → Default text</strong> над стоп-кадром, тієї ж довжини. До 7 слів.</li>
+  <li><strong>Смак (одне на вибір):</strong> звук <strong>Audio → Sound effects</strong> (пошук <em>scratch</em>, <em>whoosh</em> або <em>camera</em>) або чорно-білий кадр: стоп-кадр → <strong>Adjust</strong> → <strong>Saturation</strong> на мінімум.</li>
+  <li><strong>Пробіл</strong>: переглянь. Відео «завмирає», наїжджає камера, з'являється підпис і далі все рухається знову.</li>
+</ol>
+
+<h3>Навіщо це в житті</h3>
+<p>Стоп-кадр — один з найдешевших способів «зачепити» глядача в перші секунди: його використовують у трейлерах, спортивних повторах, рекламі й майже в кожному популярному шортсі-історії. Він не потребує жодної платної функції, лише вміння обрати момент.</p>
+
+<h3>Типові пастки і як їх уникнути</h3>
+<ul>
+<li><strong>Кнопка Freeze сіра.</strong> Не виділено кліп або повзунок стоїть не над ним. Клацни кліп і перевір повзунок.</li>
+<li><strong>Стоп-кадр розмазаний.</strong> Обрано кадр посеред швидкого руху. Ctrl+Z, посунь повзунок на 2–3 кадри й спробуй ще.</li>
+<li><strong>Ролик став довшим за 30 с.</strong> Укороти стоп-кадр до 1–2 с або підріж інший кліп.</li>
+<li><strong>Текст «висить» після стоп-кадру.</strong> Підріж текст так, щоб він закінчувався разом зі стоп-кадром.</li>
+<li><strong>Зникло розмиття напису з уроку 3.</strong> Копія з маскою лежить на верхній доріжці й не зсунулась разом з кліпом. Перетягни її точно над свій кліп.</li>
+<li><strong>Склейки в такт з'їхали.</strong> Усе після стоп-кадру зсунулось. Підріж стоп-кадр так, щоб наступна склейка знову впала на біт.</li>
+</ul>
+</div>
+  <figure class="scheme">
+  <figcaption class="scheme-title">Стоп-кадр «знайомство з героєм»</figcaption>
+  <ol class="scheme-flow">
+    <li class="scheme-step">Повзунок на пік дії (← →)</li>
+    <li class="scheme-arrow" aria-hidden="true">→</li>
+    <li class="scheme-step">Freeze</li>
+    <li class="scheme-arrow" aria-hidden="true">→</li>
+    <li class="scheme-step">Укоротити до 1–2 с</li>
+    <li class="scheme-arrow" aria-hidden="true">→</li>
+    <li class="scheme-step">Scale ◇ 100% → 120%</li>
+    <li class="scheme-arrow" aria-hidden="true">→</li>
+    <li class="scheme-step">Підпис до 7 слів</li>
+    <li class="scheme-arrow" aria-hidden="true">→</li>
+    <li class="scheme-step">Звук або чорно-білий</li>
+  </ol>
+</figure>
+<figure class="scheme">
+  <figcaption class="scheme-title">Вдалий чи невдалий момент?</figcaption>
+  <div class="scheme-compare">
+    <div class="scheme-column"><h4>✅ Вдалий</h4><ul><li>Пік дії: у повітрі, за мить до удару</li><li>Обличчя або предмет добре видно</li><li>Кадр чіткий</li><li>Є що підписати</li></ul></div>
+    <div class="scheme-column"><h4>❌ Невдалий</h4><ul><li>Нічого не відбувається</li><li>Герой спиною або за кадром</li><li>Кадр розмитий рухом</li><li>Стоп-кадр без тексту й звуку</li></ul></div>
+  </div>
+</figure>
+  <div class="examples">
+  <h3>Розібрані приклади</h3>
+  <article class="example">
+    <h4><span class="example-number">Приклад 1.</span> «Знайомтеся: Барсик»</h4>
+    <p>Шортс «Мій кіт проти ранку». Другий кліп: кіт стрибає на стіл.</p>
+    <div class="example-explanation"><ol>
+  <li>Повзунок на момент, коли кіт у повітрі, лапи розставлені (← → для точності).</li>
+  <li><strong>Freeze</strong>, укоротити до 1,5 с.</li>
+  <li>Scale ◇ 100% на початку, 120% у кінці стоп-кадру.</li>
+  <li>Текст: «Це Барсик. Він ще не знає про вазу».</li>
+  <li>Sound effects: <em>record scratch</em>.</li>
+</ol>
+<p>Результат: глядач чекає, що ж буде з вазою, і дивиться ролик до кінця.</p>
+</div>
+  </article>
+  <article class="example">
+    <h4><span class="example-number">Приклад 2.</span> «Почекай…» перед голом</h4>
+    <p>Шортс «Футбол у дворі». Кліп: удар по воротах, м'яч летить.</p>
+    <div class="example-explanation"><ol>
+  <li>Повзунок за мить до того, як м'яч влетить у ворота.</li>
+  <li><strong>Freeze</strong>, укоротити до 1 с.</li>
+  <li>Текст по центру: «Почекай…».</li>
+  <li>Стоп-кадр → <strong>Adjust → Saturation</strong> на мінімум: кадр чорно-білий.</li>
+</ol>
+<p>Результат: час зупинився, а потім знову з'являються кольори й летить гол. Напруга перед кульмінацією.</p>
+</div>
+  </article>
+  <article class="example">
+    <h4><span class="example-number">Приклад 3.</span> Фінальний кадр з назвою</h4>
+    <p>Шортс «Ранок у місті» закінчується кадром зі сходом сонця, який просто обривається.</p>
+    <div class="example-explanation"><ol>
+  <li>Повзунок на останній кадр ролика.</li>
+  <li><strong>Freeze</strong>, укоротити до 2 с.</li>
+  <li>Текст: «Ранок у місті. Кінець». Можна додати анімацію появи тексту.</li>
+  <li>Музика: Fade out 1,5 с (з уроку 3), щоб вона затихла разом з фінальним кадром.</li>
+</ol>
+<p>Результат: у ролику є справжній фінал, а не обрив на півкадрі.</p>
+</div>
+  </article>
+</div>
+  <div class="resources resources-inline">
+  <div class="resource">
+    <a class="resource-link" href="https://www.youtube.com/results?search_query=CapCut%20pc%20freeze%20frame" target="_blank" rel="noopener"><span class="resource-emoji" aria-hidden="true">🎬</span><span class="resource-text">CapCut ПК: Freeze frame<span class="resource-hint">пошук на YouTube: «CapCut pc freeze frame»</span></span></a>
+<div class="resource-note">Короткі відеоуроки: де кнопка і як зробити стоп-кадр за пів хвилини.</div>  </div>
+  <div class="resource">
+    <a class="resource-link" href="https://www.youtube.com/results?search_query=CapCut%20%D1%81%D1%82%D0%BE%D0%BF%20%D0%BA%D0%B0%D0%B4%D1%80%20%D1%8F%D0%BA%20%D0%B7%D1%80%D0%BE%D0%B1%D0%B8%D1%82%D0%B8" target="_blank" rel="noopener"><span class="resource-emoji" aria-hidden="true">📱</span><span class="resource-text">CapCut на телефоні: стоп-кадр<span class="resource-hint">пошук на YouTube: «CapCut стоп кадр як зробити»</span></span></a>
+<div class="resource-note">Для тих, хто працює в мобільному CapCut.</div>  </div>
+  <div class="resource">
+    <a class="resource-link" href="https://www.youtube.com/results?search_query=freeze%20frame%20character%20intro%20capcut" target="_blank" rel="noopener"><span class="resource-emoji" aria-hidden="true">🧑‍🎤</span><span class="resource-text">Ідеї: «знайомство з героєм»<span class="resource-hint">пошук на YouTube: «freeze frame character intro capcut»</span></span></a>
+<div class="resource-note">Подивись 2–3 приклади й поміть, на якому моменті автори зупиняють кадр.</div>  </div>
+  <div class="resource">
+    <a class="resource-link" href="https://www.google.com/search?tbm=isch&q=CapCut%20desktop%20freeze%20frame%20button" target="_blank" rel="noopener"><span class="resource-emoji" aria-hidden="true">🖼️</span><span class="resource-text">Як виглядає кнопка Freeze<span class="resource-hint">пошук у Google Картинках: «CapCut desktop freeze frame button»</span></span></a>
+<div class="resource-note">Скріншоти панелі над таймлайном, щоб упізнати значок.</div>  </div>
+</div>
+</section>
+
+<section class="block">
+  <h2><span class="icon" aria-hidden="true">🌍</span>Аналогії та приклади з життя</h2>
+<ul>
+  <li>Стоп-кадр — як кнопка «пауза» на пульті, тільки ти сам вирішуєш, де саме зупинити, і що в цей момент сказати.</li>
+  <li>Фотофініш у спорті: усе завмирає в найважливішу мить, щоб усі встигли роздивитись.</li>
+  <li>Комікс: кожна картинка — це стоп-кадр з підписом. Ти робиш комікс усередині відео.</li>
+  <li>Сповільнений повтор гола в трансляції матчу — той самий прийом «зупинити пік дії».</li>
+  <li>Фото на телефон: ти теж ловиш момент, коли друг у стрибку, а не коли він стоїть.</li>
+</ul>
+</section>
+
+<section class="block">
+  <h2><span class="icon" aria-hidden="true">📚</span>Ресурси</h2>
+<div class="resources resources-inline">
+  <div class="resource">
+    <a class="resource-link" href="https://www.pexels.com/search/videos/jump/?orientation=portrait" target="_blank" rel="noopener"><span class="resource-emoji" aria-hidden="true">🎞️</span><span class="resource-text">Pexels: вертикальні кліпи з «піком дії»<span class="resource-hint">запити: jump, skateboard, dog running, football, surprised face</span></span></a>
+<div class="resource-note">Якщо у твоєму ролику немає моменту, який хочеться зупинити, візьми тут 1 кліп під свою тему.</div>  </div>
+  <div class="resource">
+    <a class="resource-link" href="https://www.capcut.com/" target="_blank" rel="noopener"><span class="resource-emoji" aria-hidden="true">🌐</span><span class="resource-text">CapCut — офіційний сайт</span></a>
+<div class="resource-note">Звідси завантажують CapCut Desktop для Windows. Мобільний CapCut є в Google Play і App Store.</div>  </div>
+</div>
+</section>
+
+<section class="block block-practice" id="practice">
+  <h2><span class="icon" aria-hidden="true">🛠️</span>Практична робота</h2>
+  <div class="student-name">
+    <label for="student-name">Твоє ім'я та клас</label>
+    <input id="student-name" type="text" autocomplete="name" placeholder="наприклад, Олена, 10-Б">
+  </div>
+  <p><strong>Сьогодні два треки.</strong> Є комп'ютер з CapCut → <strong>Трек А</strong>. Немає комп'ютера → <strong>Трек Б</strong> у парі, а свій стоп-кадр зробиш на дошці або на наступному уроці за розкадровкою.</p>
+
+  <article class="task">
+    <p class="task-kind">Трек А • Є комп'ютер</p>
+    <h3>Мій шортс v4: зупиняю час</h3>
+    <p><strong>Мета:</strong> додати в ролик один стоп-кадр за прийомом «знайомство з героєм» (або іншим з таблиці) з наближенням, підписом і одним «смаком».</p>
+<p><strong>Результат:</strong> файл <code>Прізвище_тема_v4.mp4</code> (9:16, 20–30 с) та проєкт CapCut з тією ж назвою. Нічого не видаляй: це чернетка для наступних уроків.</p>
+    <ol class="task-steps">
+      <li>
+        <p class="step-title"><strong>Відкрий проєкт і збережи як v4</strong></p>
+        <ol>
+  <li>Відкрий у CapCut свій останній проєкт (<code>Прізвище_тема_v3</code>).</li>
+  <li>Угорі клацни назву проєкту й перейменуй на <code>Прізвище_тема_v4</code>.</li>
+  <li>Натисни <strong>Пробіл</strong> і переглянь ролик.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Відкритий проєкт <code>Прізвище_тема_v4</code>, ролик програється.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Знайди пік дії</strong></p>
+        <ol>
+  <li>Переглянь ролик і знайди момент, який хочеться «зупинити»: стрибок, рух, емоцію, головного героя.</li>
+  <li>Стрілками <strong>← →</strong> вибери точний кадр, де все чітко.</li>
+  <li>Немає такого моменту? Візьми 1 кліп з Pexels (посилання вище) і постав його замість одного з кліпів.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Повзунок стоїть на чіткому кадрі з піком дії.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Зроби стоп-кадр</strong></p>
+        <ol>
+  <li>Виділи кліп і натисни <strong>Freeze</strong> над таймлайном.</li>
+  <li>Потягни правий край стоп-кадру, щоб він тривав <strong>1–2 с</strong>.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> На таймлайні новий короткий кліп-«фото», ролик на ньому завмирає.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Додай наближення</strong></p>
+        <ol>
+  <li>Клацни стоп-кадр → <strong>Video → Basic</strong>.</li>
+  <li>Повзунок на початок стоп-кадру → ромбик ◇ біля <strong>Scale</strong> (100%).</li>
+  <li>Повзунок у кінець стоп-кадру → Scale <strong>115–125%</strong>.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Поки кадр стоїть, «камера» плавно наїжджає на героя.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Додай підпис</strong></p>
+        <ol>
+  <li><strong>Text → Default text</strong> над стоп-кадром, точно тієї ж довжини.</li>
+  <li>Напиши до 7 слів. Шаблон: «Це ___. Він/вона ще не знає, що ___».</li>
+  <li>Розмісти текст так, щоб він не закривав обличчя героя.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Підпис з'являється й зникає разом зі стоп-кадром.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Додай один «смак»</strong></p>
+        <ol>
+  <li><strong>Варіант 1:</strong> <strong>Audio → Sound effects</strong>, пошук <em>scratch</em>, <em>whoosh</em> або <em>camera</em>, безкоштовний звук на початок стоп-кадру.</li>
+  <li><strong>Варіант 2:</strong> стоп-кадр → <strong>Adjust → Saturation</strong> на мінімум (чорно-білий кадр).</li>
+  <li>Лише одне з двох: більше — перебір.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Момент зупинки відчувається: його чути або видно за кольором.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Перевір і покажи сусідові</strong></p>
+        <ol>
+  <li>Подивись весь ролик з початку. Довжина не більше 30 с? Розмиття з уроку 3 на місці?</li>
+  <li>Покажи сусідові. Він відповідає: <strong>чи влучний момент?</strong> і <strong>чи встиг прочитати підпис?</strong></li>
+  <li>Виправ, якщо треба.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Сусід встигає прочитати підпис і каже, що момент влучний.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Експортуй v4</strong></p>
+        <ol>
+  <li><strong>Export</strong> угорі праворуч.</li>
+  <li>Назва: <code>Прізвище_тема_v4</code>, папка <code>CapCut_Урок1</code>.</li>
+  <li>Resolution <strong>1080p</strong>, Format <strong>MP4</strong>, Frame rate <strong>30fps</strong>.</li>
+  <li>Дочекайся 100%, відкрий файл і перевір.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> У папці є файл <code>Прізвище_тема_v4.mp4</code> зі стоп-кадром.</p>      </li>
+    </ol>
+
+    <p class="deliverable"><strong>Що здати:</strong> Файл Прізвище_тема_v4.mp4 у папці CapCut_Урок1 і збережений проєкт. У відповіді нижче напиши: на якій секунді стоп-кадр, який підпис і чому зупинив саме цей момент.</p>
+    <div class="answer-box">
+  <label for="answer-task-1">Твоя відповідь</label>
+  <textarea id="answer-task-1" data-answer="Трек А: Мій шортс v4: зупиняю час" rows="3" placeholder="Пиши тут — відповідь збережеться на цьому пристрої"></textarea>
+</div>
+  </article>
+
+  <article class="task">
+    <p class="task-kind">Трек Б • Без комп'ютера, у парі</p>
+    <h3>Режисери стоп-кадру: план для v4</h3>
+    <p><strong>Мета:</strong> навчитися бачити момент для стоп-кадру і скласти точний план, за яким ти зробиш v4 за 5 хвилин, коли сядеш за комп'ютер.</p>
+<p><strong>Результат:</strong> заповнена розкадровка (аркуш від учителя або таблиця в зошиті, як у шаблоні нижче) і, якщо пощастить, твій стоп-кадр, зроблений на дошці.</p>
+    <ol class="task-steps">
+      <li>
+        <p class="step-title"><strong>Детектив стоп-кадрів</strong></p>
+        <ol>
+  <li>Учитель показує на дошці кілька шортсів (можна ваші v3 з минулого уроку).</li>
+  <li>Коли бачиш момент для стоп-кадру, піднімай руку й кажи «Стоп!».</li>
+  <li>Пояснюй одним реченням: чому саме тут (пік дії, обличчя, напруга)?</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Ти назвав хоча б один влучний момент і пояснив, чому він влучний.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Згадай свій ролик</strong></p>
+        <ol>
+  <li>Розкажи напарнику свій шортс за 30 секунд: про що він і які в ньому кліпи.</li>
+  <li>Напарник називає момент, який він би зупинив. Потім ви міняєтесь.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> У кожного є обраний момент для стоп-кадру.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Заповни розкадровку</strong></p>
+        <ol>
+  <li>Чотири клітинки: <strong>кадр до</strong> → <strong>стоп-кадр</strong> → <strong>що додаю</strong> → <strong>кадр після</strong>. Малюй схематично: людина = паличка й кружечок.</li>
+  <li>Підпиши: секунда ролика, тривалість стоп-кадру (1–2 с), прийом з таблиці (1–4).</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Чотири заповнені клітинки з підписами.</p>      </li>
+      <li>
+        <p class="step-title"><strong>Придумай підпис і «смак»</strong></p>
+        <ol>
+  <li>Напиши підпис до 7 слів. Шаблон: «Це ___. Він/вона ще не знає, що ___».</li>
+  <li>Обери смак: звук (який?) або чорно-білий кадр.</li>
+  <li>Напарник перевіряє: чи вміщається підпис у 7 слів і чи смішно/інтригує?</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Готовий підпис і обраний «смак».</p>      </li>
+      <li>
+        <p class="step-title"><strong>До дошки</strong></p>
+        <ol>
+  <li>За бажанням вийди до дошки й зроби стоп-кадр у CapCut учителя на будь-якому кліпі, за схемою вище (Freeze → Scale → підпис).</li>
+  <li>Клас підказує, якщо ти загубився. Або: зроби це в мобільному CapCut, якщо він у тебе є.</li>
+</ol>
+<p class="step-result"><strong>Має вийти:</strong> Ти зробив стоп-кадр сам або підказав однокласнику, де кнопка.</p>      </li>
+    </ol>
+
+    <p class="deliverable"><strong>Що здати:</strong> Розкадровку з підписом (аркуш або фото сторінки зошита). На наступному уроці за комп'ютером: файл Прізвище_тема_v4.mp4 за цим планом.</p>
+    <div class="answer-box">
+  <label for="answer-task-2">Твоя відповідь (якщо є пристрій)</label>
+  <textarea id="answer-task-2" data-answer="Трек Б: Режисери стоп-кадру: план для v4" rows="3" placeholder="Секунда стоп-кадру, підпис, обраний «смак»"></textarea>
+</div>
+  </article>
+
+  <article class="extra-task">
+    <p class="task-kind">Зробив усе? Спробуй ще</p>
+    <h3><span aria-hidden="true">⭐</span> Додаткове завдання: стоп-кадр «Клац! Фото»</h3>
+    <p>Зроби так, ніби в ролику хтось сфотографував момент.</p>
+<ol>
+<li><strong>Стоп-кадр.</strong> Зроби ще один короткий стоп-кадр (1 с) в іншому місці ролику.</li>
+<li><strong>Спалах.</strong> На початок стоп-кадру постав перехід або ефект зі словом <em>Flash</em> чи <em>White</em> (без корони), щоб кадр на мить біліє.</li>
+<li><strong>Звук затвора.</strong> <strong>Audio → Sound effects</strong>, пошук <em>camera shutter</em>, точно на спалах.</li>
+<li><strong>Рамка (за бажанням).</strong> Зменш стоп-кадр Scale до 85–90%, щоб навколо було видно тло, як у фото.</li>
+</ol>
+<p><strong>Правило:</strong> не більше двох стоп-кадрів на ролик, інакше він «гальмує». Експортуй як <code>Прізвище_тема_v4_photo</code>.</p>
+    <div class="answer-box">
+  <label for="answer-extra">Твоя відповідь</label>
+  <textarea id="answer-extra" data-answer="Додаткове завдання: стоп-кадр «Клац! Фото»" rows="3" placeholder="Пиши тут — відповідь збережеться на цьому пристрої"></textarea>
+</div>
+  </article>
+</section>
+
+<section class="block block-forms">
+  <h2><span class="icon" aria-hidden="true">🖨️</span>Аркуш для друку: розкадровка (Трек Б)</h2>
+  <p class="muted">Друкується на окремий аркуш A4 альбомної орієнтації, чорно-біло. Один аркуш на учня.</p>
+  <div class="print-actions"><button type="button" class="print-button" id="print-forms">Надрукувати розкадровку</button></div>
+  <div class="form-sheet">
+    <p class="form-lesson">CapCut • Урок 4 з 7 • Стоп-кадр</p>
+    <h3 class="form-title">Розкадровка стоп-кадру</h3>
+    <p>Ім'я, клас: ______________________________ Тема мого шортса: ______________________________</p>
+    <table>
+      <thead><tr><th>1. Кадр ДО</th><th>2. СТОП-КАДР</th><th>3. Що додаю</th><th>4. Кадр ПІСЛЯ</th></tr></thead>
+      <tbody>
+        <tr><td style="height:9rem"></td><td style="height:9rem"></td><td style="height:9rem"></td><td style="height:9rem"></td></tr>
+      </tbody>
+    </table>
+    <table>
+      <tbody>
+        <tr><th style="width:35%">Секунда ролика, де стоп-кадр</th><td></td></tr>
+        <tr><th>Тривалість стоп-кадру (1–2 с)</th><td></td></tr>
+        <tr><th>Прийом (1 знайомство • 2 «почекай» • 3 мем • 4 фінал)</th><td></td></tr>
+        <tr><th>Підпис (до 7 слів)</th><td></td></tr>
+        <tr><th>«Смак»: звук (який?) або чорно-білий</th><td></td></tr>
+        <tr><th>Чому саме цей момент?</th><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+<script>
+document.getElementById("theme-toggle").addEventListener("click", function () {
+  var root = document.documentElement;
+  var dark = root.dataset.theme ? root.dataset.theme === "dark"
+    : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+});
+(function () {
+  // Student answers stay on this device (lesson-feedback-1 AC-08); nothing is sent anywhere.
+  var key = "lesson-answers:" + location.pathname;
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) { saved = {}; }
+  var fields = Array.prototype.slice.call(document.querySelectorAll("[data-answer], #student-name"));
+  function save() {
+    fields.forEach(function (f) { saved[f.id] = f.value; });
+    try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) { /* storage is off */ }
+  }
+  fields.forEach(function (f) {
+    if (saved[f.id]) { f.value = saved[f.id]; }
+    f.addEventListener("input", save);
+  });
+})();
+document.getElementById("print-forms").addEventListener("click", function () {
+  document.body.classList.add("print-forms");
+  window.print();
+});
+window.addEventListener("afterprint", function () {
+  document.body.classList.remove("print-forms");
+});
+</script>
+</body>
+</html>
