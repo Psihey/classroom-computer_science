@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Урок 10. Арена роботів — Робототехніка, 9 клас</title>
+<style>
+:root{--bg:#0b1222;--panel:#121c33;--panel2:#16223c;--line:#2a3a5a;--text:#e8eef8;--muted:#9fb0c8;--acc:#38bdf8;--good:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font-family:inherit}
+#top{position:fixed;left:0;right:0;top:0;height:76px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#08101f;border-bottom:2px solid var(--line);z-index:30}
+#title{font-size:26px;font-weight:800;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow:hidden}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#18243f;border:2px solid var(--line);font-size:19px;white-space:nowrap}
+.chip.ev{border-color:#7c5cff;background:#221a45}
+.chip.done{opacity:.55}
+.chip.now{border-color:#fbbf24;background:#3a2d06;font-weight:800}
+.spacer{flex:1}
+#clock{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;min-width:90px;text-align:center;padding:4px 12px;border-radius:12px;background:#18243f;display:none}
+.btn{font-size:20px;padding:12px 18px;border-radius:12px;border:2px solid var(--line);background:#1b2844;color:var(--text);cursor:pointer;font-weight:700;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:#0ea5e9;border-color:#7dd3fc;color:#03121f}
+.btn.green{background:#16a34a;border-color:#4ade80;color:#03140a}
+.btn.red{background:#7f1d1d;border-color:#ef4444}
+.btn:disabled{opacity:.35;cursor:default;transform:none}
+.btn.big{font-size:26px;padding:16px 30px}
+.screen{position:fixed;left:0;right:0;top:76px;bottom:0;display:none}
+.screen.show{display:block}
+.overlay{position:fixed;inset:0;background:rgba(2,6,16,.86);display:none;align-items:center;justify-content:center;z-index:50}
+.overlay.show{display:flex}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:26px 32px;width:min(1400px,95vw);max-height:94vh;overflow:auto;font-size:21px;line-height:1.4}
+.card h1{margin:0 0 10px;font-size:40px}
+.card h2{margin:18px 0 10px;font-size:28px}
+.card h3{margin:10px 0 6px;font-size:23px}
+.muted{color:var(--muted)}
+.small{font-size:17px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.seg button.on{background:#0ea5e9;color:#03121f;border-color:#7dd3fc}
+.footer{display:flex;gap:12px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:20px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;width:18px;height:18px;border-radius:5px;vertical-align:-2px;margin-right:6px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1e293b;border:2px solid #38bdf8;border-radius:14px;padding:12px 22px;font-size:22px;z-index:90;display:none}
+
+/* --- майстерня --- */
+#ws{display:none;flex-direction:column}
+#ws.show{display:flex}
+#wsHead{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:2px solid var(--line);background:#0d1629}
+#wsTeam{font-size:30px;font-weight:800;white-space:nowrap}
+#wsSteps{display:flex;gap:8px;flex:1;flex-wrap:wrap}
+.stp{padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:#16223c;color:var(--muted);font-size:19px;font-weight:700;cursor:pointer}
+.stp.on{border-color:#38bdf8;color:#fff;background:#0c3550}
+.stp.ok{color:#86efac}
+.stp:disabled{opacity:.35;cursor:default}
+#wsCoins{font-size:26px;font-weight:800;white-space:nowrap}
+#wsBody{flex:1;display:grid;grid-template-columns:1fr 430px;gap:18px;padding:16px 20px;min-height:0}
+#wsMain{overflow:auto;min-height:0}
+#wsSide{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#wsFoot{display:flex;gap:12px;padding:12px 20px;border-top:2px solid var(--line);background:#0d1629;align-items:center}
+.q{font-size:30px;font-weight:800;margin:0 0 4px}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:12px}
+.opt{display:block;text-align:left;padding:14px 16px;border-radius:16px;border:3px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:19px;line-height:1.3}
+.opt .t{display:flex;justify-content:space-between;align-items:center;font-size:26px;font-weight:800;margin-bottom:6px}
+.opt.sel{border-color:#38bdf8;background:#0c3550}
+.opt.cur{box-shadow:inset 0 0 0 3px #fbbf24}
+.opt:disabled{opacity:.35;cursor:default}
+.pro{color:#86efac}.con{color:#fca5a5}
+.stat{display:flex;justify-content:space-between;font-size:20px;padding:4px 2px;border-bottom:1px solid var(--line)}
+.stat b{font-size:21px}
+.hint{background:#1c2a10;border:2px solid #65a30d;border-radius:14px;padding:10px 14px;font-size:19px;margin:6px 0}
+.evbox{background:#221a45;border:2px solid #7c5cff;border-radius:14px;padding:10px 14px;font-size:18px}
+/* програма */
+.rules{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.rule{display:flex;align-items:center;gap:10px;background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:10px 12px;font-size:22px}
+.rule .n{font-size:26px;font-weight:800;width:34px;text-align:center;color:#7dd3fc}
+.kw{font-weight:800;color:#fbbf24}
+.pick{padding:10px 14px;border-radius:12px;border:2px solid #38bdf8;background:#0c3550;color:#fff;font-size:21px;font-weight:700;cursor:pointer;min-width:230px;text-align:left}
+.mini{padding:8px 12px;font-size:20px;border-radius:10px;border:2px solid var(--line);background:#1b2844;color:#fff;cursor:pointer}
+.mini:disabled{opacity:.3}
+#picker .card{width:min(900px,92vw)}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.pgrid button{font-size:22px;padding:16px;border-radius:14px;border:2px solid var(--line);background:var(--panel2);color:#fff;cursor:pointer;text-align:left;font-weight:700}
+.pgrid button small{display:block;font-weight:400;color:var(--muted);font-size:16px;margin-top:4px}
+/* бій */
+#arenaWrap{position:absolute;left:0;top:0;bottom:0;right:380px}
+#cv{position:absolute;left:0;top:0}
+#side{position:absolute;right:0;top:0;bottom:0;width:380px;background:#0d1629;border-left:2px solid var(--line);padding:10px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.tc{background:var(--panel2);border:2px solid var(--line);border-left-width:10px;border-radius:12px;padding:8px 10px;font-size:18px}
+.tc .nm{display:flex;justify-content:space-between;font-size:21px;font-weight:800}
+.bar{height:12px;border-radius:6px;background:#1f2937;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%}
+.tc.dead{opacity:.5}
+.queue{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.qi{padding:8px 14px;border-radius:12px;border:2px solid var(--line);font-size:20px}
+.qi.done{opacity:.5}
+.qi.now{border-color:#fbbf24;background:#3a2d06;font-weight:800}
+.choice{display:block;width:100%;text-align:left;font-size:22px;padding:14px 16px;margin:10px 0;border-radius:14px;border:3px solid var(--line);background:var(--panel2);color:#fff;cursor:pointer}
+.choice.right{border-color:#22c55e;background:#052e16}
+.choice.wrong{border-color:#ef4444;background:#350a0a}
+.prog{background:#0b1222;border:2px solid var(--line);border-radius:14px;padding:10px 16px;font-size:22px;font-family:Consolas,"Courier New",monospace;line-height:1.6}
+.sit{background:#10233a;border:2px solid #0ea5e9;border-radius:14px;padding:10px 16px;font-size:21px}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="title">🤖 Арена роботів</div>
+  <div class="chips" id="chips"></div>
+  <div class="spacer"></div>
+  <div id="clock">60</div>
+  <button class="btn" id="bRef">📘 Довідник</button>
+  <button class="btn" id="bRules">❓</button>
+  <button class="btn" id="bFull" title="На весь екран">⛶</button>
+  <button class="btn" id="bSpeed" style="display:none">×1</button>
+  <button class="btn primary" id="bFight" style="display:none">▶ Почати бій</button>
+</div>
+
+<!-- Майстерня -->
+<div class="screen" id="ws">
+  <div id="wsHead"><div id="wsTeam"></div><div id="wsSteps"></div><div id="wsCoins"></div></div>
+  <div id="wsBody"><div id="wsMain"></div><div id="wsSide"></div></div>
+  <div id="wsFoot"></div>
+</div>
+
+<!-- Арена -->
+<div class="screen" id="arena">
+  <div id="arenaWrap"><canvas id="cv"></canvas></div>
+  <div id="side"></div>
+</div>
+
+<!-- Оверлеї -->
+<div class="overlay show" id="ovSetup"><div class="card" style="width:min(1100px,95vw)">
+  <h1>🤖 Арена роботів</h1>
+  <p class="muted">Кожна команда крок за кроком конструює свого бойового робота і пише йому <b>програму поведінки</b>. Потім усі роботи виходять на арену, де вибухає лава, гасне світло, падає стеля, а на підлозі з'являються аптечки та ящики з деталями. Переможе не найдорожчий робот, а найрозумніший.</p>
+  <h2>Кількість команд</h2><div class="row seg" id="segTeams"></div>
+  <h2>Кількість раундів</h2><div class="row seg" id="segRounds"></div>
+  <h2>Назви команд <span class="muted small">(можна змінити)</span></h2><div class="row" id="teamNames"></div>
+  <div class="footer">
+    <button class="btn" onclick="showRules()">❓ Правила</button>
+    <button class="btn" id="bContinue" style="display:none"></button>
+    <button class="btn green big" id="bNew">Почати гру</button>
+  </div>
+</div></div>
+<div class="overlay" id="ovTurn"><div class="card" id="turnCard" style="width:min(1000px,95vw);text-align:center"></div></div>
+<div class="overlay" id="ovPre"><div class="card" id="preCard"></div></div>
+<div class="overlay" id="ovResult"><div class="card" id="resultCard"></div></div>
+<div class="overlay" id="ovChal"><div class="card" id="chalCard" style="width:min(1150px,95vw)"></div></div>
+<div class="overlay" id="picker"><div class="card" id="pickCard"></div></div>
+<div class="overlay" id="ovRef"><div class="card" id="refCard"></div></div>
+<div class="overlay" id="ovRules"><div class="card" id="rulesCard"></div></div>
+<div class="overlay" id="ovEnd"><div class="card" id="endCard"></div></div>
+<div id="toast"></div>
+
+<!-- ===================== РУШІЙ ГРИ (без DOM) ===================== -->
+<script id="engine">
+const ARENA = {w:1000, h:600}, RB = 20;
+const ROUND_TIME = 60, START_COINS = 100, INCOME = 30, CHAL_COINS = 20, CHAL_PTS = 5, REFUND = 0.5, MAX_RULES = 5;
+const PTS = {kill:15, crate:6, survive:12, dmgPer:2};
+const PART_KEYS = ['chassis','armor','sensor','tool','power'];
+const STEPS = [
+  {key:'chassis', title:'Шасі',       q:'На чому робот пересувається?'},
+  {key:'armor',   title:'Корпус',     q:'З чого зробити корпус?'},
+  {key:'sensor',  title:'Датчик',     q:'Чим робот бачить арену?'},
+  {key:'tool',    title:'Інструмент', q:'Чим робот б’ється?'},
+  {key:'power',   title:'Живлення',   q:'Звідки робот бере енергію?'},
+  {key:'program', title:'Програма',   q:'Як робот приймає рішення?'}
+];
+const PARTS = {
+  chassis: {
+    wheels: {name:'Колеса',   icon:'🛞', cost:10, speed:1.0,  hp:0,  rubble:0.35, lava:1,   pros:['Найшвидші'], cons:['Застрягають в уламках обвалу (×0,35)']},
+    tracks: {name:'Гусениці', icon:'⛓️', cost:20, speed:0.72, hp:25, rubble:1,    lava:1,   pros:['+25 міцності','Обвал не заважає'], cons:['Повільніші за колеса']},
+    legs:   {name:'Ноги',     icon:'🦿', cost:20, speed:0.7,  hp:0,  rubble:0.8,  lava:0.5, pros:['Переступають лаву: опік ×0,5','Майже не бояться обвалу'], cons:['Найповільніші']}
+  },
+  armor: {
+    plastic: {name:'Пластик',  icon:'🧴', cost:5,  hp:70,  speed:1.1,  pros:['Легкий: +10% швидкості'], cons:['Міцність лише 70']},
+    alu:     {name:'Алюміній', icon:'🥫', cost:15, hp:100, speed:1,    pros:['Міцність 100'], cons:['Без особливих властивостей']},
+    ceramic: {name:'Кераміка', icon:'🏺', cost:20, hp:90,  speed:0.95, lava:0.3, pros:['Жаростійка: лава ×0,3','Міцність 90'], cons:['Трохи важча']},
+    steel:   {name:'Сталь',    icon:'🛡️', cost:25, hp:140, speed:0.8,  emp:true, pros:['Міцність 140','Клітка Фарадея: ЕМІ не діє'], cons:['Важка: −20% швидкості']}
+  },
+  sensor: {
+    camera:  {name:'Камера',     icon:'📷', cost:10, range:300, pros:['Бачить далеко (300)','Дешева'], cons:['У темряві бачить ×0,25','У диму бачить ×0,3']},
+    sonar:   {name:'Сонар',      icon:'🔊', cost:10, range:170, pros:['Темрява й дим не заважають'], cons:['Мала дальність (170)']},
+    thermal: {name:'Тепловізор', icon:'🌡️', cost:20, range:280, pros:['Бачить роботів у темряві й диму'], cons:['НЕ бачить предметів: аптечок, ящиків, батарейок']},
+    lidar:   {name:'Лідар',      icon:'🔦', cost:25, range:420, pros:['Найдалі (420)','Темрява не заважає'], cons:['У диму бачить ×0,3']}
+  },
+  tool: {
+    hammer: {name:'Молот',        icon:'🔨', cost:10, dmg:7,  range:40,  cd:1.1,  pros:['Сильний удар (7)'], cons:['Тільки впритул','Повільний']},
+    saw:    {name:'Дискова пила', icon:'🪚', cost:20, dmg:3,  range:36,  cd:0.38, pros:['Найбільше шкоди за секунду'], cons:['Тільки впритул']},
+    net:    {name:'Сітемет',      icon:'🕸️', cost:15, dmg:3,  range:170, cd:1.1,  slow:true, pros:['Б’є здалеку','Сповільнює ворога вдвічі'], cons:['Мало шкоди']},
+    laser:  {name:'Лазер',        icon:'🔴', cost:25, dmg:4,  range:220, cd:1.0,  pros:['Б’є здалеку (220)'], cons:['У диму дальність ×0,5','Дорогий']}
+  },
+  power: {
+    battery: {name:'Батарея',        icon:'🔋', cost:5,  energy:100, speed:1,   pros:['Дешева'], cons:['Сідає за ~40 с, потім робот слабне до 40%']},
+    accu:    {name:'Акумулятор',     icon:'🔌', cost:15, energy:220, speed:0.9, pros:['Вистачає на весь раунд'], cons:['Важкий: −10% швидкості']},
+    solar:   {name:'Сонячна панель', icon:'🌞', cost:15, solar:true, speed:1,   pros:['Енергія без кінця'], cons:['У темряві робот слабне до 20%']}
+  }
+};
+const CONDS = {
+  always:    {t:'завжди',                d:'спрацьовує щоразу'},
+  hpLow:     {t:'здоров’я < 40%',   d:'робот сильно пошкоджений'},
+  energyLow: {t:'енергія < 30%',         d:'батарея майже сіла (для сонячної панелі — ніколи)'},
+  inHazard:  {t:'я в лаві',              d:'робот стоїть у лаві'},
+  enemyNear: {t:'ворог поруч',           d:'ворог так близько, що його можна вдарити'},
+  enemySeen: {t:'бачу ворога',           d:'датчик бачить хоча б одного ворога'}
+};
+const ACTS = {
+  attack:      {t:'атакувати ворога',  icon:'⚔️', d:'їде до найближчого ворога і б’є'},
+  flee:        {t:'тікати від ворога', icon:'🏃', d:'їде геть від найближчого ворога'},
+  gotoMed:     {t:'їхати до аптечки',  icon:'➕', d:'аптечка: +35 міцності'},
+  gotoBattery: {t:'їхати до батарейки',icon:'🔋', d:'батарейка: +60 енергії'},
+  gotoCrate:   {t:'їхати до ящика',    icon:'📦', d:'ящик: +10 💰 і +5 очок'},
+  escape:      {t:'виїхати з лави',    icon:'🧯', d:'виїжджає за край лави'},
+  wander:      {t:'патрулювати арену', icon:'🔄', d:'їздить у випадкові точки — шукає'}
+};
+const EVENTS = {
+  lava:   {name:'Лава',      icon:'🌋', dur:16, desc:'Озера лави: 8 шкоди за секунду. Кераміка ×0,3, ноги ×0,5.'},
+  dark:   {name:'Темрява',   icon:'🌑', dur:15, desc:'Камера бачить ×0,25. Сонячна панель дає лише 20% енергії.'},
+  smoke:  {name:'Дим',       icon:'🌫️', dur:14, desc:'Камера й лідар бачать ×0,3, лазер б’є вдвічі ближче.'},
+  emp:    {name:'ЕМІ-удар',  icon:'⚡', dur:3,  desc:'Усі роботи завмирають на 3 с, крім сталевих.'},
+  rubble: {name:'Обвал',     icon:'🪨', dur:99, desc:'Купи уламків до кінця раунду: колеса ×0,35, ноги ×0,8, гусениці — без змін.'}
+};
+const ROUND_EVENTS = [
+  [['lava',8],['dark',18],['lava',30]],
+  [['smoke',5],['emp',13],['rubble',17],['lava',24]],
+  [['dark',4],['lava',9],['emp',18],['smoke',24],['lava',32]],
+  [['rubble',3],['lava',7],['dark',14],['emp',20],['smoke',26],['lava',32]]
+];
+const ITEM_INFO = {med:{name:'Аптечка', every:7, max:2}, crate:{name:'Ящик', every:9, max:2}, battery:{name:'Батарейка', every:12, max:1}};
+
+/* ---------- програма ---------- */
+function condTrue(c, f){ return c === 'always' || !!f[c]; }
+function feasible(a, f){
+  if (a === 'attack' || a === 'flee') return !!f.enemySeen;
+  if (a === 'gotoMed') return !!f.med;
+  if (a === 'gotoBattery') return !!f.battery;
+  if (a === 'gotoCrate') return !!f.crate;
+  if (a === 'escape') return !!f.inHazard;
+  return true;
+}
+function decide(rules, f){
+  for (let i = 0; i < rules.length; i++) if (condTrue(rules[i].c, f) && feasible(rules[i].a, f)) return {a: rules[i].a, i};
+  return {a:'idle', i:-1};
+}
+/* ---------- робот ---------- */
+function defaultRobot(){ return {chassis:'wheels', armor:'plastic', sensor:'camera', tool:'hammer', power:'battery', program:[{c:'always', a:'attack'}]}; }
+function robotStats(r){
+  const ch = PARTS.chassis[r.chassis], ar = PARTS.armor[r.armor], pw = PARTS.power[r.power], se = PARTS.sensor[r.sensor], tl = PARTS.tool[r.tool];
+  return {hp: ar.hp + ch.hp, speed: 90 * ch.speed * ar.speed * pw.speed, range: se.range, dmg: tl.dmg, reach: tl.range, cd: tl.cd,
+          energy: pw.solar ? null : pw.energy, lavaK: ch.lava * (ar.lava || 1), rubbleK: ch.rubble, emp: !!ar.emp};
+}
+function buildCost(r){ return PART_KEYS.reduce((a, k) => a + PARTS[k][r[k]].cost, 0); }
+function changeCost(old, nw){
+  let c = 0;
+  for (const k of PART_KEYS) if (old[k] !== nw[k]) c += PARTS[k][nw[k]].cost - Math.floor(PARTS[k][old[k]].cost * REFUND);
+  return c;
+}
+function newGame(n, names, rounds){
+  return {round:0, rounds, stage:{phase:'build', idx:0}, usedCh:[],
+    teams: Array.from({length:n}, (_, i) => ({name:names[i], coins:START_COINS, robot:null, pts:[], total:0, hints:[], last:null}))};
+}
+/* ---------- бій ---------- */
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function inZone(B, x, y, type){ return B.zones.find(z => z.type === type && Math.hypot(x - z.x, y - z.y) < z.r); }
+function closest(list, p){ let best = null, bd = 1e9; for (const o of list) { const d = dist(o, p); if (d < bd) { bd = d; best = o; } } return best; }
+function newBattle(G){
+  const n = G.teams.length;
+  const bots = G.teams.map((tm, i) => {
+    const s = robotStats(tm.robot), a = i / n * Math.PI * 2 - Math.PI / 2;
+    return {ti:i, x:500 + Math.cos(a) * 390, y:300 + Math.sin(a) * 215, ang:a + Math.PI, s,
+      chassis:tm.robot.chassis, armor:tm.robot.armor, sensor:tm.robot.sensor, tool:tm.robot.tool, power:tm.robot.power, solar:!!PARTS.power[tm.robot.power].solar,
+      hp:s.hp, max:s.hp, energy:s.energy, emax:s.energy, rules:tm.robot.program.map(r => ({...r})),
+      alive:true, cd:0, stun:0, slow:0, act:'idle', rule:-1, wp:null, wpT:0,
+      dmg:0, kills:0, crates:0, coins:0, meds:0, bats:0, pts:0, cause:null, deathT:null,
+      idleT:0, lavaT:0, stunT:0, emptyT:-1, actT:{}};
+  });
+  const ev = ROUND_EVENTS[Math.min(G.round, ROUND_EVENTS.length - 1)].map(([k, t]) => ({k, t, done:false}));
+  return {t:0, bots, items:[], zones:[], ev, dark:0, smoke:0, fx:[], banner:null,
+          next:{med:2, crate:3, battery:9}, medSpawned:0, done:false};
+}
+function spawnItem(B, type){
+  for (let k = 0; k < 30; k++) {
+    const x = 70 + Math.random() * 860, y = 70 + Math.random() * 460;
+    if (inZone(B, x, y, 'lava')) continue;
+    if (B.bots.some(b => b.alive && Math.hypot(b.x - x, b.y - y) < 80)) continue;
+    B.items.push({type, x, y}); if (type === 'med') B.medSpawned++; return;
+  }
+}
+function startEvent(B, k){
+  const E = EVENTS[k];
+  B.banner = {k, t:3.5};
+  if (k === 'lava') {
+    // лава з'являється прямо під кількома роботами + одне випадкове озеро
+    const targets = B.bots.filter(b => b.alive).sort(() => Math.random() - .5).slice(0, 4);
+    for (const b of targets) B.zones.push({type:'lava', x:b.x + (Math.random() - .5) * 60, y:b.y + (Math.random() - .5) * 60, r:70 + Math.random() * 25, until:B.t + E.dur, born:B.t});
+    B.zones.push({type:'lava', x:140 + Math.random() * 720, y:110 + Math.random() * 380, r:80 + Math.random() * 30, until:B.t + E.dur, born:B.t});
+    B.items = B.items.filter(it => !inZone(B, it.x, it.y, 'lava'));
+  }
+  if (k === 'rubble') for (let i = 0; i < 3; i++) B.zones.push({type:'rubble', x:150 + Math.random() * 700, y:120 + Math.random() * 360, r:90 + Math.random() * 30, until:999, born:B.t, seed:Math.random()*1000});
+  if (k === 'dark') B.dark = B.t + E.dur;
+  if (k === 'smoke') B.smoke = B.t + E.dur;
+  if (k === 'emp') B.bots.forEach(b => { if (b.alive && !b.s.emp) b.stun = 3; });
+}
+function kill(B, o, killer, cause){
+  o.alive = false; o.hp = 0; o.deathT = B.t; o.cause = cause || (killer ? killer.ti : null);
+  if (killer) { killer.kills++; killer.pts += PTS.kill; }
+  B.fx.push({k:'boom', x:o.x, y:o.y, t:1, T:1});
+}
+function fire(B, b, o){
+  const d = b.s.dmg; o.hp -= d; b.dmg += Math.min(d, o.hp + d); o.lastHit = {ti:b.ti, t:B.t};
+  if (b.tool === 'net') o.slow = 2.5;
+  B.fx.push({k:b.tool, x1:b.x, y1:b.y, x2:o.x, y2:o.y, t:0.16, T:0.16, ti:b.ti});
+  if (o.hp <= 0) kill(B, o, b, null);
+}
+function stepBattle(G, B, dt){
+  B.t += dt;
+  for (const e of B.ev) if (!e.done && B.t >= e.t) { e.done = true; startEvent(B, e.k); }
+  B.zones = B.zones.filter(z => z.until > B.t);
+  for (const k of Object.keys(ITEM_INFO)) if (B.t >= B.next[k]) { B.next[k] = B.t + ITEM_INFO[k].every; if (B.items.filter(i => i.type === k).length < ITEM_INFO[k].max) spawnItem(B, k); }
+  const dark = B.dark > B.t, smoke = B.smoke > B.t;
+  for (const b of B.bots) {
+    if (!b.alive) continue;
+    const alive = B.bots.filter(o => o.alive);
+    const pw = b.solar ? (dark ? 0.2 : 1) : (b.energy > 0 ? 1 : 0.4);
+    if (!b.solar && b.energy <= 0 && b.emptyT < 0) b.emptyT = B.t;
+    let range = b.s.range;
+    if (dark && b.sensor === 'camera') range *= 0.25;
+    if (smoke && (b.sensor === 'camera' || b.sensor === 'lidar')) range *= 0.3;
+    let reach = b.s.reach; if (smoke && b.tool === 'laser') reach *= 0.5;
+    const enemy = closest(alive.filter(o => o !== b && dist(o, b) <= range), b);
+    const itemsV = b.sensor === 'thermal' ? [] : B.items.filter(it => dist(it, b) <= range);
+    const lava = inZone(B, b.x, b.y, 'lava');
+    const f = {hpLow: b.hp < 0.4 * b.max, energyLow: !b.solar && b.energy < 0.3 * b.emax, inHazard: !!lava,
+               enemySeen: !!enemy, enemyNear: !!enemy && dist(enemy, b) <= reach + 2 * RB,
+               med: itemsV.some(i => i.type === 'med'), battery: itemsV.some(i => i.type === 'battery'), crate: itemsV.some(i => i.type === 'crate')};
+    if (lava) { b.hp -= 8 * b.s.lavaK * dt; b.lavaT += dt; if (b.hp <= 0) { const lh = b.lastHit && B.t - b.lastHit.t < 3 ? B.bots[b.lastHit.ti] : null; kill(B, b, lh && lh.alive ? lh : null, lh && lh.alive ? null : 'lava'); continue; } }
+    if (b.slow > 0) b.slow -= dt;
+    b.cd -= dt;
+    if (b.stun > 0) { b.stun -= dt; b.stunT += dt; b.act = 'stun'; b.rule = -1; continue; }
+    const dec = decide(b.rules, f); const act = dec.a; b.act = act; b.rule = dec.i;
+    b.actT[act] = (b.actT[act] || 0) + dt;
+    let tx = null, ty = null;
+    if (act === 'attack') {
+      if (dist(enemy, b) <= reach + 2 * RB) { b.ang = Math.atan2(enemy.y - b.y, enemy.x - b.x); if (b.cd <= 0) { fire(B, b, enemy); b.cd = b.s.cd / pw; } }
+      else { tx = enemy.x; ty = enemy.y; }
+    } else if (act === 'flee') {
+      const a = Math.atan2(b.y - enemy.y, b.x - enemy.x);
+      tx = b.x + Math.cos(a) * 120; ty = b.y + Math.sin(a) * 120;
+      if (tx < 40 || tx > 960) tx = b.x + (b.y < 300 ? 0 : 0), ty = b.y + (enemy.y < b.y ? 120 : -120);
+      if (ty < 40 || ty > 560) ty = b.y, tx = b.x + (enemy.x < b.x ? 120 : -120);
+    } else if (act === 'gotoMed' || act === 'gotoBattery' || act === 'gotoCrate') {
+      const type = act === 'gotoMed' ? 'med' : act === 'gotoBattery' ? 'battery' : 'crate';
+      const it = closest(itemsV.filter(i => i.type === type), b); tx = it.x; ty = it.y;
+    } else if (act === 'escape') {
+      const a = Math.atan2(b.y - lava.y, b.x - lava.x) || 0.01;
+      tx = lava.x + Math.cos(a) * (lava.r + 45); ty = lava.y + Math.sin(a) * (lava.r + 45);
+    } else if (act === 'wander') {
+      b.wpT -= dt;
+      if (!b.wp || b.wpT <= 0 || dist(b, b.wp) < 20) { b.wp = {x:80 + Math.random() * 840, y:80 + Math.random() * 440}; b.wpT = 4; }
+      tx = b.wp.x; ty = b.wp.y;
+    } else b.idleT += dt;
+    if (tx !== null) {
+      tx = Math.max(RB + 4, Math.min(ARENA.w - RB - 4, tx)); ty = Math.max(RB + 4, Math.min(ARENA.h - RB - 4, ty));
+      const a = Math.atan2(ty - b.y, tx - b.x);
+      let sp = b.s.speed * pw * (b.slow > 0 ? 0.5 : 1);
+      if (inZone(B, b.x, b.y, 'rubble')) sp *= b.s.rubbleK;
+      const st = Math.min(Math.hypot(tx - b.x, ty - b.y), sp * dt);
+      b.x += Math.cos(a) * st; b.y += Math.sin(a) * st; b.ang = a;
+    }
+    if (!b.solar) b.energy = Math.max(0, b.energy - (act === 'idle' ? 0.4 : 2.5) * dt);
+    for (const it of B.items) {
+      if (it.taken || Math.hypot(it.x - b.x, it.y - b.y) > RB + 14) continue;
+      it.taken = true;
+      if (it.type === 'med') { b.hp = Math.min(b.max, b.hp + 35); b.meds++; }
+      if (it.type === 'battery') { if (!b.solar) b.energy = Math.min(b.emax, b.energy + 60); b.bats++; }
+      if (it.type === 'crate') { b.crates++; b.pts += PTS.crate; b.coins += 10; }
+      B.fx.push({k:'pick', x:it.x, y:it.y, type:it.type, t:0.7, T:0.7});
+    }
+  }
+  B.items = B.items.filter(i => !i.taken);
+  // зіткнення
+  const al = B.bots.filter(b => b.alive);
+  for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) {
+    const a = al[i], c = al[j], d = dist(a, c) || 0.01;
+    if (d < 2 * RB) { const p = (2 * RB - d) / 2, nx = (c.x - a.x) / d, ny = (c.y - a.y) / d; a.x -= nx * p; a.y -= ny * p; c.x += nx * p; c.y += ny * p; }
+  }
+  for (const b of al) { b.x = Math.max(RB, Math.min(ARENA.w - RB, b.x)); b.y = Math.max(RB, Math.min(ARENA.h - RB, b.y)); }
+  B.fx.forEach(f => f.t -= dt); B.fx = B.fx.filter(f => f.t > 0);
+  if (B.banner) { B.banner.t -= dt; if (B.banner.t <= 0) B.banner = null; }
+  const nAlive = B.bots.filter(b => b.alive).length;
+  if (B.t >= ROUND_TIME || (B.bots.length > 1 && nAlive <= 1 && B.t > 2) || nAlive === 0) B.done = true;
+}
+function hintsFor(tm, b, B){
+  const h = [], P = tm.robot.program;
+  const idx = a => P.findIndex(r => r.a === a);
+  const blocksBefore = (i) => P.slice(0, i).some(r => ['always','enemySeen','enemyNear'].includes(r.c) && ['attack','flee','wander','gotoCrate'].includes(r.a));
+  if (b.cause === 'lava' || b.lavaT > 4) {
+    const e = idx('escape');
+    if (e < 0) h.push('Робот ' + Math.round(b.lavaT) + ' с стояв у лаві. Додайте правило <b>ЯКЩО я в лаві → виїхати з лави</b> на самий верх.');
+    else if (blocksBefore(e)) h.push('Правило «виїхати з лави» є, але вище стоїть правило, яке спрацьовує раніше. Перемістіть його на 1-ше місце.');
+    else if (b.s.lavaK >= 1) h.push('Лава сильно палить. Допоможуть керамічний корпус або ноги.');
+  }
+  if (!b.alive && b.cause !== 'lava' && b.meds === 0 && B.medSpawned > 0) {
+    const m = idx('gotoMed');
+    if (m < 0) h.push('Робот зламався, не взявши жодної аптечки. Додайте <b>ЯКЩО здоров’я < 40% → їхати до аптечки</b>.');
+    else if (b.sensor === 'thermal') h.push('Тепловізор не бачить аптечок, тому правило про аптечку не спрацьовує. Потрібен інший датчик.');
+    else if (blocksBefore(m)) h.push('Правило про аптечку стоїть нижче за атаку, тож черга до нього не доходить. Перемістіть його вище.');
+  }
+  if (b.idleT > 10) h.push('Робот ' + Math.round(b.idleT) + ' с стояв без діла (жодне правило не підійшло). Додайте в кінець <b>ЯКЩО завжди → патрулювати арену</b>.');
+  if (b.stunT > 2.5 && !b.s.emp) h.push('ЕМІ заморожував робота на ' + Math.round(b.stunT) + ' с. Від ЕМІ захищає сталевий корпус.');
+  if (b.emptyT >= 0 && b.emptyT < ROUND_TIME - 8) h.push('Батарея сіла на ' + Math.round(b.emptyT) + '-й секунді. Візьміть акумулятор або додайте <b>ЯКЩО енергія < 30% → їхати до батарейки</b>.');
+  if (b.solar && B.ev.some(e => e.k === 'dark')) h.push('У темряві сонячна панель майже не давала енергії.');
+  if (b.sensor === 'camera' && B.ev.some(e => e.k === 'dark' || e.k === 'smoke') && b.idleT > 5) h.push('У темряві та диму камера майже сліпа: сонар або тепловізор бачать краще.');
+  if (b.dmg < 15 && b.alive) h.push('Робот майже не завдав шкоди. Перевірте, чи є правило з атакою і чи не стоїть вище «тікати від ворога».');
+  return h.slice(0, 3);
+}
+function finishRound(G, B){
+  const res = G.teams.map((tm, i) => {
+    const b = B.bots[i];
+    if (b.alive) b.pts += PTS.survive;
+    const dmgPts = Math.floor(b.dmg / PTS.dmgPer); b.pts += dmgPts;
+    tm.pts.push(b.pts); tm.total += b.pts; tm.coins += INCOME + b.coins;
+    tm.hints = hintsFor(tm, b, B);
+    tm.last = {alive:b.alive, cause:b.cause, deathT:b.deathT, dmg:Math.round(b.dmg), dmgPts, kills:b.kills, crates:b.crates, meds:b.meds, pts:b.pts, coins:b.coins};
+    return tm.last;
+  });
+  G.round++;
+  return res;
+}
+/* ---------- виклики ---------- */
+const R = (c, a) => ({c, a});
+const CH_PREDICT = [
+  {rules:[R('hpLow','gotoMed'),R('enemyNear','attack'),R('always','wander')], sit:{hp:25, energy:70, lava:false, enemy:'near', med:true}},
+  {rules:[R('hpLow','gotoMed'),R('enemyNear','attack'),R('always','wander')], sit:{hp:25, energy:70, lava:false, enemy:'near', med:false}},
+  {rules:[R('enemySeen','attack'),R('inHazard','escape'),R('always','wander')], sit:{hp:80, energy:60, lava:true, enemy:'far'}},
+  {rules:[R('inHazard','escape'),R('energyLow','gotoBattery'),R('enemySeen','attack')], sit:{hp:70, energy:20, lava:false, enemy:'far', battery:true}},
+  {rules:[R('energyLow','gotoBattery'),R('always','gotoCrate'),R('enemySeen','attack')], sit:{hp:90, energy:80, lava:false, enemy:'far', crate:true}},
+  {rules:[R('enemyNear','attack'),R('enemySeen','flee'),R('always','wander')], sit:{hp:60, energy:50, lava:false, enemy:'far'}},
+  {rules:[R('hpLow','flee'),R('always','gotoMed'),R('enemySeen','attack')], sit:{hp:90, energy:60, lava:false, enemy:'near', med:false}},
+  {rules:[R('always','attack'),R('always','wander')], sit:{hp:100, energy:90, lava:false, enemy:null}},
+  {rules:[R('hpLow','gotoMed'),R('enemySeen','attack')], sit:{hp:30, energy:50, lava:false, enemy:null, med:false}},
+  {rules:[R('always','escape'),R('hpLow','gotoMed'),R('always','attack')], sit:{hp:30, energy:50, lava:false, enemy:'near', med:true}},
+  {rules:[R('inHazard','escape'),R('hpLow','flee'),R('enemyNear','attack'),R('always','gotoCrate')], sit:{hp:35, energy:40, lava:true, enemy:'near', crate:true}},
+  {rules:[R('energyLow','gotoBattery'),R('enemyNear','attack'),R('always','wander')], sit:{hp:80, energy:10, lava:false, enemy:'near', battery:false}}
+];
+const CH_BUG = [
+  {rules:[R('always','attack'),R('inHazard','escape'),R('hpLow','gotoMed')], symptom:'Робот бився з ворогом прямо в лаві і згорів.',
+   opts:['Правило 2 треба поставити першим','Замінити правило 3 на «завжди → патрулювати»','Змінити «я в лаві» на «бачу ворога»','Прибрати правило 3'],
+   expl:'Правило 1 «завжди → атакувати» спрацьовує щоразу, коли видно ворога, тому до правила 2 черга не доходить. Втеча від небезпеки має стояти найвище.'},
+  {rules:[R('hpLow','gotoMed'),R('enemySeen','attack')], symptom:'Коли поруч немає ворогів, робот просто стоїть: не шукає ворогів і не збирає ящики.',
+   opts:['Додати в кінець «завжди → патрулювати арену»','Поставити правило 2 першим','Змінити «здоров’я < 40%» на «завжди»','Прибрати правило 1'],
+   expl:'Коли нікого не видно, жодна умова не виконується, і робот нічого не робить. Потрібне правило «за замовчуванням» в кінці списку.'},
+  {rules:[R('enemySeen','flee'),R('enemyNear','attack'),R('always','wander')], symptom:'Робот жодного разу не вдарив ворога.',
+   opts:['Правило 1 спрацьовує раніше за атаку: його треба прибрати або поставити умову «здоров’я < 40%»','Поставити правило 3 першим','Додати «я в лаві → виїхати з лави»','Замінити «атакувати» на «патрулювати»'],
+   expl:'Якщо ворог поруч, то його й видно, тож правило 1 «бачу ворога → тікати» завжди спрацьовує першим. Робот тільки тікає.'},
+  {rules:[R('always','wander'),R('hpLow','gotoMed'),R('enemySeen','attack')], symptom:'Робот тільки катається по арені: не б’ється й не лікується.',
+   opts:['Правило «завжди → патрулювати» має бути останнім','Додати ще одне «завжди → атакувати»','Замінити датчик на лідар','Прибрати правило 3'],
+   expl:'«Завжди → патрулювати» виконується завжди, тому правила під ним ніколи не спрацюють. Таке правило ставлять у самий кінець.'},
+  {rules:[R('hpLow','attack'),R('enemyNear','gotoMed'),R('always','wander')], symptom:'Поранений робот лізе в бій, а здоровий шукає аптечки.',
+   opts:['Дії в правилах 1 і 2 переплутані місцями','Прибрати правило 3','Додати «енергія < 30% → їхати до батарейки»','Поставити правило 3 першим'],
+   expl:'Має бути «здоров’я < 40% → їхати до аптечки» і «ворог поруч → атакувати». Умови правильні, а дії стоять навпаки.'},
+  {rules:[R('hpLow','gotoMed'),R('enemySeen','attack'),R('always','wander')], note:'Датчик: 🌡️ тепловізор', symptom:'Робот ніколи не їде до аптечки, хоча правило є і аптечки на арені лежать.',
+   opts:['Тепловізор не бачить предметів: потрібна камера, сонар або лідар','Правило 1 треба поставити останнім','Умова має бути «здоров’я > 40%»','Прибрати правило 3'],
+   expl:'Дія «їхати до аптечки» можлива, тільки якщо датчик бачить аптечку. Тепловізор бачить тепло роботів, а холодних предметів не бачить.'},
+  {rules:[R('energyLow','gotoBattery'),R('enemySeen','attack'),R('always','wander')], note:'Живлення: 🌞 сонячна панель', symptom:'Під час темряви робот ледь рухається, хоча правило про батарейку є.',
+   opts:['Сонячна панель у темряві не дає енергії, батарейка тут не допоможе: потрібна батарея або акумулятор','Прибрати правило 1','Поставити правило 3 першим','Додати «я в лаві → виїхати з лави»'],
+   expl:'Сонячна панель не має запасу енергії, тому правило «енергія < 30%» для неї не спрацьовує, а в темряві енергії просто немає. Тут проблема в конструкції, а не в програмі.'},
+  {rules:[R('inHazard','escape'),R('enemySeen','attack'),R('hpLow','gotoMed'),R('always','wander')], symptom:'Робот б’ється до останнього і ламається, хоча аптечки поруч лежать.',
+   opts:['Правило 3 (аптечка) треба поставити вище за атаку','Прибрати правило 1','Замінити «патрулювати» на «тікати»','Поставити «завжди → атакувати» першим'],
+   expl:'Поки ворога видно, спрацьовує правило 2 «атакувати», і до правила 3 черга не доходить. Лікування має бути вище за атаку.'}
+];
+function sitFlags(s){ return {hpLow:s.hp < 40, energyLow:s.energy < 30, inHazard:!!s.lava, enemySeen:!!s.enemy, enemyNear:s.enemy === 'near', med:!!s.med, battery:!!s.battery, crate:!!s.crate}; }
+</script>
+
+<!-- ===================== ІНТЕРФЕЙС ===================== -->
+<script>
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r){ r = Math.min(r, w/2, h/2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+const COLORS = ['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316'];
+const DEF_NAMES = ['Червоні','Сині','Зелені','Жовті','Фіолетові','Помаранчеві'];
+const SAVE_KEY = 'robotics9_l10_arena_v1';
+let G = null, B = null, speed = 1, battleRes = null;
+let setupN = 4, setupRounds = 3, names = DEF_NAMES.slice();
+const $ = id => document.getElementById(id);
+
+/* ---------- утиліти ---------- */
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch(e){} }
+function loadSaved(){ try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch(e){ return null; } }
+function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
+function show(id){ $(id).classList.add('show'); }
+function hide(id){ $(id).classList.remove('show'); }
+function toast(m){ const t = $('toast'); t.innerHTML = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2600); }
+function tag(i){ return `<span class="tag" style="background:${COLORS[i]}"></span>`; }
+function tname(i){ return tag(i) + '<b>' + esc(G.teams[i].name) + '</b>'; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function hexA(h, a){ const n = parseInt(h.slice(1), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
+function roundEv(r){ return ROUND_EVENTS[Math.min(r, ROUND_EVENTS.length - 1)]; }
+function evForecast(r){ const ks = []; roundEv(r).forEach(([k]) => { if (!ks.includes(k)) ks.push(k); }); return ks; }
+function ruleText(r){ return `<span class="kw">ЯКЩО</span> ${CONDS[r.c].t} <span class="kw">→</span> ${ACTS[r.a].icon} ${ACTS[r.a].t}`; }
+function progHtml(rules){ return `<div class="prog">${rules.map((r, i) => `${i + 1}. ${ruleText(r)}`).join('<br>')}</div>`; }
+
+/* ---------- верхня панель ---------- */
+function setTop(title, chipsHtml, opts = {}){
+  $('title').innerHTML = title; $('chips').innerHTML = chipsHtml || '';
+  $('clock').style.display = opts.clock ? '' : 'none';
+  $('bSpeed').style.display = opts.speed ? '' : 'none';
+  $('bFight').style.display = opts.fight ? '' : 'none';
+}
+function queueChips(cur){ return G.teams.map((t, i) => `<div class="chip ${i < cur ? 'done' : i === cur ? 'now' : ''}">${tag(i)}${esc(t.name)}${i < cur ? ' ✓' : ''}</div>`).join(''); }
+
+/* ---------- малювання робота ---------- */
+function drawRobot(c, x, y, r, col, rb, ang, opt = {}){
+  c.save(); c.translate(x, y); c.rotate(ang || 0);
+  // шасі
+  if (rb.chassis === 'wheels') { c.fillStyle = '#111'; for (const [dx, dy] of [[-.6,-1],[.6,-1],[-.6,1],[.6,1]]) { c.beginPath(); c.roundRect(dx*r - r*.32, dy*r*.92 - r*.18, r*.64, r*.36, r*.12); c.fill(); } }
+  else if (rb.chassis === 'tracks') { c.fillStyle = '#1f2937'; for (const dy of [-1, 1]) { c.beginPath(); c.roundRect(-r*1.1, dy*r*.9 - r*.25, r*2.2, r*.5, r*.2); c.fill(); c.strokeStyle = '#4b5563'; c.lineWidth = Math.max(1, r*.06); for (let k = -4; k <= 4; k++) { c.beginPath(); c.moveTo(k*r*.24, dy*r*.9 - r*.22); c.lineTo(k*r*.24, dy*r*.9 + r*.22); c.stroke(); } } }
+  else { c.strokeStyle = '#cbd5e1'; c.lineWidth = Math.max(2, r*.12); c.lineCap = 'round'; for (const dx of [-.6, 0, .6]) for (const dy of [-1, 1]) { const ph = opt.t ? Math.sin(opt.t*12 + dx*5 + dy) * .25 : 0; c.beginPath(); c.moveTo(dx*r*.6, dy*r*.4); c.lineTo(dx*r + ph*r, dy*r*.85); c.lineTo(dx*r*1.15 + ph*r, dy*r*1.25); c.stroke(); } }
+  // корпус
+  const body = {plastic:'#e2e8f0', alu:'#94a3b8', ceramic:'#fdba74', steel:'#475569'}[rb.armor] || '#888';
+  c.beginPath(); c.arc(0, 0, r*.82, 0, 7); c.fillStyle = body; c.fill();
+  c.lineWidth = rb.armor === 'steel' ? r*.22 : r*.14; c.strokeStyle = col; c.stroke();
+  if (rb.armor === 'steel') { c.fillStyle = '#cbd5e1'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.beginPath(); c.arc(Math.cos(a)*r*.6, Math.sin(a)*r*.6, r*.06, 0, 7); c.fill(); } }
+  c.beginPath(); c.arc(0, 0, r*.42, 0, 7); c.fillStyle = col; c.fill();
+  // датчик (спереду)
+  c.fillStyle = '#0b1222'; c.beginPath(); c.arc(r*.55, 0, r*.2, 0, 7); c.fill();
+  c.fillStyle = {camera:'#38bdf8', sonar:'#a3e635', thermal:'#f97316', lidar:'#f43f5e'}[rb.sensor] || '#fff'; c.beginPath(); c.arc(r*.58, 0, r*.11, 0, 7); c.fill();
+  // інструмент
+  c.strokeStyle = '#e5e7eb'; c.fillStyle = '#e5e7eb'; c.lineWidth = r*.12;
+  if (rb.tool === 'hammer') { c.beginPath(); c.moveTo(r*.6, r*.35); c.lineTo(r*1.25, r*.35); c.stroke(); c.fillRect(r*1.15, r*.1, r*.3, r*.5); }
+  else if (rb.tool === 'saw') { c.save(); c.translate(r*1.15, r*.35); c.rotate((opt.t || 0) * 20); c.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, rr = k % 2 ? r*.26 : r*.36; c.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); } c.closePath(); c.fill(); c.restore(); }
+  else if (rb.tool === 'net') { c.beginPath(); c.moveTo(r*.6, r*.35); c.lineTo(r*1.2, r*.35); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = r*.05; c.beginPath(); c.arc(r*1.3, r*.35, r*.2, 0, 7); c.stroke(); }
+  else if (rb.tool === 'laser') { c.fillStyle = '#334155'; c.fillRect(r*.5, r*.22, r*.8, r*.26); c.fillStyle = '#ef4444'; c.fillRect(r*1.25, r*.26, r*.14, r*.18); }
+  // живлення (ззаду)
+  if (rb.power === 'solar') { c.fillStyle = '#1d4ed8'; c.fillRect(-r*.75, -r*.35, r*.32, r*.7); c.strokeStyle = '#93c5fd'; c.lineWidth = 1; c.strokeRect(-r*.75, -r*.35, r*.32, r*.7); }
+  else { c.fillStyle = rb.power === 'accu' ? '#16a34a' : '#65a30d'; c.fillRect(-r*.72, -r*.22, r*.24, r*.44); }
+  c.restore();
+}
+
+/* ---------- налаштування ---------- */
+function renderSetup(){
+  $('segTeams').innerHTML = [2,3,4,5,6].map(n => `<button class="btn ${n === setupN ? 'on' : ''}" data-n="${n}">${n}</button>`).join('');
+  $('segTeams').querySelectorAll('button').forEach(b => b.onclick = () => { setupN = +b.dataset.n; renderSetup(); });
+  $('segRounds').innerHTML = [3,4].map(n => `<button class="btn ${n === setupRounds ? 'on' : ''}" data-n="${n}">${n} раунди</button>`).join('');
+  $('segRounds').querySelectorAll('button').forEach(b => b.onclick = () => { setupRounds = +b.dataset.n; renderSetup(); });
+  $('teamNames').innerHTML = Array.from({length:setupN}, (_, i) => `<label style="display:flex;align-items:center;gap:6px">${tag(i)}<input data-i="${i}" value="${esc(names[i])}" maxlength="14" style="font-size:20px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:#0b1222;color:var(--text);width:180px"></label>`).join('');
+  $('teamNames').querySelectorAll('input').forEach(inp => inp.oninput = () => { names[+inp.dataset.i] = inp.value; });
+  const sv = loadSaved();
+  if (sv && sv.stage && sv.stage.phase !== 'end') { $('bContinue').style.display = ''; $('bContinue').textContent = `↻ Продовжити збережену гру (${sv.teams.length} команд, раунд ${Math.min(sv.round + 1, sv.rounds)})`; }
+  else $('bContinue').style.display = 'none';
+}
+$('bNew').onclick = () => { clearSave(); G = newGame(setupN, names.slice(0, setupN).map((s, i) => (s || '').trim() || DEF_NAMES[i]), setupRounds); hide('ovSetup'); resume(); };
+$('bContinue').onclick = () => { G = loadSaved(); hide('ovSetup'); resume(); };
+
+/* ---------- потік гри ---------- */
+function resume(){
+  save();
+  const st = G.stage;
+  if (st.phase === 'build' || st.phase === 'upgrade') showTurn();
+  else if (st.phase === 'pre' || st.phase === 'battle' || st.phase === 'ending') showPre();
+  else if (st.phase === 'end') showEnd();
+}
+function showTurn(){
+  const st = G.stage, i = st.idx, up = st.phase === 'upgrade';
+  hide('ws'); hide('arena');
+  setTop(up ? `🔧 Покращення перед раундом ${G.round + 1}` : '🛠️ Будуємо роботів', queueChips(i));
+  $('turnCard').innerHTML = `<div style="font-size:26px" class="muted">${up ? 'Виклик інженера і майстерня' : 'Конструювання робота: 6 кроків'}</div>
+    <h1 style="font-size:52px;margin:14px 0">Зараз ходить: ${tag(i)}${esc(G.teams[i].name)}</h1>
+    <div class="queue">${G.teams.map((t, k) => `<div class="qi ${k < i ? 'done' : k === i ? 'now' : ''}">${tag(k)}${esc(t.name)}${k < i ? ' ✓' : ''}</div>`).join('')}</div>
+    <p style="font-size:22px">🎮 Оператор команди виходить до дошки. Решта команди підказує з місця.<br><span class="muted">Інші команди тим часом обговорюють своїх роботів${up ? ' і поради після бою' : ''}.</span></p>
+    <div class="footer" style="justify-content:center"><button class="btn green big" id="bGo">${up ? 'До виклику ▶' : 'Почати конструювання ▶'}</button></div>`;
+  show('ovTurn');
+  $('bGo').onclick = () => { hide('ovTurn'); up ? showChallenge(i) : openWorkshop(i, false); };
+}
+function nextTurn(){
+  const st = G.stage;
+  st.idx++;
+  if (st.idx >= G.teams.length) { G.stage = {phase:'pre', idx:0}; save(); showPre(); }
+  else { save(); showTurn(); }
+}
+
+/* ---------- майстерня ---------- */
+let WS = null; // {ti, upgrade, step, draft, orig, maxStep}
+function openWorkshop(ti, upgrade){
+  const tm = G.teams[ti];
+  const orig = upgrade ? JSON.parse(JSON.stringify(tm.robot)) : null;
+  WS = {ti, upgrade, step:0, draft: upgrade ? JSON.parse(JSON.stringify(tm.robot)) : defaultRobot(), orig, maxStep: upgrade ? 5 : 0};
+  hide('arena'); show('ws');
+  setTop(upgrade ? `🔧 Майстерня перед раундом ${G.round + 1}` : '🛠️ Будуємо роботів', queueChips(ti));
+  renderWS();
+}
+function wsCost(){ return WS.upgrade ? changeCost(WS.orig, WS.draft) : buildCost(WS.draft); }
+function costIf(cat, key){ const d = {...WS.draft, [cat]:key}; return WS.upgrade ? changeCost(WS.orig, d) : buildCost(d); }
+function renderWS(){
+  const tm = G.teams[WS.ti], st = STEPS[WS.step];
+  $('wsTeam').innerHTML = tname(WS.ti);
+  $('wsSteps').innerHTML = STEPS.map((s, k) => `<button class="stp ${k === WS.step ? 'on' : ''} ${k < WS.maxStep || WS.upgrade ? 'ok' : ''}" data-k="${k}" ${k > WS.maxStep ? 'disabled' : ''}>${k + 1}. ${s.title}${(k < WS.maxStep && !WS.upgrade) ? ' ✓' : ''}</button>`).join('');
+  $('wsSteps').querySelectorAll('.stp').forEach(b => b.onclick = () => { WS.step = +b.dataset.k; renderWS(); });
+  const cost = wsCost(), left = tm.coins - cost;
+  $('wsCoins').innerHTML = `💰 ${tm.coins}${cost ? ` <span style="color:${left >= 0 ? '#86efac' : '#f87171'}">→ ${left}</span>` : ''}`;
+  let h = `<div class="q">Крок ${WS.step + 1} з 6. ${st.q}</div>`;
+  if (st.key !== 'program') {
+    h += `<div class="muted small">${WS.upgrade ? 'Жовта рамка — те, що стоїть зараз. Знята деталь повертає половину ціни.' : 'Торкніться варіанта. Ціна всього робота — внизу праворуч.'}</div><div class="opts">`;
+    for (const [k, p] of Object.entries(PARTS[st.key])) {
+      const afford = tm.coins - costIf(st.key, k) >= 0;
+      h += `<button class="opt ${WS.draft[st.key] === k ? 'sel' : ''} ${WS.upgrade && WS.orig[st.key] === k ? 'cur' : ''}" data-k="${k}" ${afford || WS.draft[st.key] === k ? '' : 'disabled'}>
+        <div class="t"><span>${p.icon} ${p.name}</span><span>${p.cost} 💰</span></div>
+        ${p.pros.map(s => `<div class="pro">✓ ${s}</div>`).join('')}${p.cons.map(s => `<div class="con">✗ ${s}</div>`).join('')}
+        ${afford ? '' : '<div class="con"><b>Не вистачає монет</b></div>'}</button>`;
+    }
+    h += `</div>`;
+  } else h += programEditorHtml();
+  $('wsMain').innerHTML = h;
+  if (st.key !== 'program') $('wsMain').querySelectorAll('.opt').forEach(b => b.onclick = () => { WS.draft[st.key] = b.dataset.k; renderWS(); });
+  else bindProgramEditor();
+  renderWSSide();
+  // підвал
+  const last = WS.step === 5, okMoney = left >= 0, okProg = WS.draft.program.length > 0;
+  $('wsFoot').innerHTML = `<button class="btn" id="wsBack" ${WS.step === 0 ? 'disabled' : ''}>← Назад</button>
+    ${WS.upgrade ? '<button class="btn red" id="wsReset">↺ Скасувати зміни</button>' : ''}
+    <div class="spacer"></div>
+    <div style="font-size:22px;font-weight:700">${WS.upgrade ? (cost > 0 ? `Зміни коштують: ${cost} 💰` : cost < 0 ? `Повернення: ${-cost} 💰` : 'Деталі без змін') : `Робот коштує: ${cost} 💰`}${okMoney ? '' : ' <span style="color:#f87171">— не вистачає!</span>'}</div>
+    ${WS.upgrade ? `<button class="btn green big" id="wsDone" ${okMoney && okProg ? '' : 'disabled'}>✅ Готово</button>` : ''}
+    ${!WS.upgrade ? (last ? `<button class="btn green big" id="wsDone" ${okMoney && okProg ? '' : 'disabled'}>✅ Робот готовий</button>` : `<button class="btn primary big" id="wsNext" ${okMoney ? '' : 'disabled'}>Далі →</button>`) : (last ? '' : `<button class="btn primary big" id="wsNext">Далі →</button>`)}`;
+  $('wsBack').onclick = () => { WS.step--; renderWS(); };
+  const nx = $('wsNext'); if (nx) nx.onclick = () => { WS.step++; WS.maxStep = Math.max(WS.maxStep, WS.step); renderWS(); };
+  const rs = $('wsReset'); if (rs) rs.onclick = () => { WS.draft = JSON.parse(JSON.stringify(WS.orig)); renderWS(); };
+  const dn = $('wsDone'); if (dn) dn.onclick = finishWorkshop;
+}
+function renderWSSide(){
+  const s = robotStats(WS.draft), tm = G.teams[WS.ti];
+  let h = `<canvas id="pv" width="400" height="230" style="width:100%;background:#0b1222;border-radius:14px"></canvas>
+    <div class="stat"><span>❤️ Міцність</span><b>${s.hp}</b></div>
+    <div class="stat"><span>💨 Швидкість</span><b>${Math.round(s.speed)}</b></div>
+    <div class="stat"><span>👁️ Бачить на</span><b>${s.range}</b></div>
+    <div class="stat"><span>💥 Удар</span><b>${s.dmg} × ${(1 / s.cd).toFixed(1).replace('.', ',')}/с · ${s.reach <= 40 ? 'впритул' : 'дальність ' + s.reach}</b></div>
+    <div class="stat"><span>⚡ Енергія</span><b>${s.energy === null ? '∞ (крім темряви)' : s.energy}</b></div>
+    <div class="stat"><span>📜 Правил у програмі</span><b>${WS.draft.program.length}</b></div>`;
+  const fr = evForecast(G.round);
+  h += `<div class="evbox"><b>Прогноз арени (раунд ${G.round + 1}):</b><br>${fr.map(k => `${EVENTS[k].icon} ${EVENTS[k].name}`).join(' · ')}</div>`;
+  if (WS.upgrade && tm.hints.length) h += `<div><b>Поради після бою:</b>${tm.hints.map(x => `<div class="hint">💡 ${x}</div>`).join('')}</div>`;
+  $('wsSide').innerHTML = h;
+  const c = $('pv').getContext('2d');
+  c.fillStyle = '#0b1222'; c.fillRect(0, 0, 400, 230);
+  c.strokeStyle = '#1e293b'; for (let x = 0; x < 400; x += 25) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 230); c.stroke(); } for (let y = 0; y < 230; y += 25) { c.beginPath(); c.moveTo(0, y); c.lineTo(400, y); c.stroke(); }
+  drawRobot(c, 190, 118, 62, COLORS[WS.ti], WS.draft, 0, {t: performance.now() / 1000});
+}
+function finishWorkshop(){
+  const tm = G.teams[WS.ti], cost = wsCost();
+  if (tm.coins - cost < 0 || !WS.draft.program.length) return;
+  tm.coins -= cost; tm.robot = JSON.parse(JSON.stringify(WS.draft));
+  hide('ws'); toast(`${esc(tm.name)}: ${WS.upgrade ? 'робота покращено' : 'робот готовий'}!`);
+  WS = null; nextTurn();
+}
+/* --- редактор програми --- */
+function programEditorHtml(){
+  const P = WS.draft.program;
+  let h = `<div class="muted" style="font-size:20px">Робот щомиті перевіряє правила <b>згори донизу</b> і виконує <b>перше</b>, що підходить. Якщо дія неможлива (наприклад, не видно жодної аптечки), він переходить до наступного правила. Якщо не підійшло жодне, робот <b>стоїть</b>.</div><div class="rules">`;
+  P.forEach((r, i) => {
+    h += `<div class="rule"><span class="n">${i + 1}</span><span class="kw">ЯКЩО</span>
+      <button class="pick" data-i="${i}" data-w="c">${CONDS[r.c].t} ▾</button><span class="kw">ТО</span>
+      <button class="pick" data-i="${i}" data-w="a">${ACTS[r.a].icon} ${ACTS[r.a].t} ▾</button><span class="spacer"></span>
+      <button class="mini" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button class="mini" data-dn="${i}" ${i === P.length - 1 ? 'disabled' : ''}>↓</button><button class="mini" data-del="${i}">✕</button></div>`;
+  });
+  h += `</div><div class="row" style="margin-top:12px"><button class="btn" id="addRule" ${P.length >= MAX_RULES ? 'disabled' : ''}>＋ Додати правило</button><span class="muted small">до ${MAX_RULES} правил${P.length ? '' : ' · <b style="color:#f87171">потрібне хоча б одне</b>'}</span></div>`;
+  return h;
+}
+function bindProgramEditor(){
+  const P = WS.draft.program;
+  $('wsMain').querySelectorAll('.pick').forEach(b => b.onclick = () => openPicker(+b.dataset.i, b.dataset.w));
+  $('wsMain').querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [P[i - 1], P[i]] = [P[i], P[i - 1]]; renderWS(); });
+  $('wsMain').querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { const i = +b.dataset.dn; [P[i + 1], P[i]] = [P[i], P[i + 1]]; renderWS(); });
+  $('wsMain').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { P.splice(+b.dataset.del, 1); renderWS(); });
+  $('addRule').onclick = () => { P.push({c:'always', a:'wander'}); renderWS(); };
+}
+function openPicker(i, w){
+  const src = w === 'c' ? CONDS : ACTS;
+  $('pickCard').innerHTML = `<h2 style="margin-top:0">Правило ${i + 1}: ${w === 'c' ? '<span class="kw">ЯКЩО</span> … (умова)' : '<span class="kw">ТО</span> … (дія)'}</h2>
+    <div class="pgrid">${Object.entries(src).map(([k, v]) => `<button data-k="${k}">${v.icon ? v.icon + ' ' : ''}${v.t}<small>${v.d}</small></button>`).join('')}</div>
+    <div class="footer"><button class="btn" onclick="hide('picker')">Скасувати</button></div>`;
+  $('pickCard').querySelectorAll('.pgrid button').forEach(b => b.onclick = () => { WS.draft.program[i][w] = b.dataset.k; hide('picker'); renderWS(); });
+  show('picker');
+}
+
+/* ---------- виклик ---------- */
+function pickChallenge(ti){
+  const preferBug = (G.round + ti) % 2 === 0;
+  const pool = (preferBug ? CH_BUG : CH_PREDICT).map((_, k) => (preferBug ? 'b' : 'p') + k).filter(id => !G.usedCh.includes(id));
+  const alt = (preferBug ? CH_PREDICT : CH_BUG).map((_, k) => (preferBug ? 'p' : 'b') + k).filter(id => !G.usedCh.includes(id));
+  let list = pool.length ? pool : alt;
+  if (!list.length) { G.usedCh = []; list = (preferBug ? CH_BUG : CH_PREDICT).map((_, k) => (preferBug ? 'b' : 'p') + k); }
+  const id = list[Math.floor(Math.random() * list.length)];
+  G.usedCh.push(id); return id;
+}
+function sitText(s){
+  const p = [`❤️ здоров’я ${s.hp}%`, `⚡ енергія ${s.energy}%`, s.lava ? '🌋 стоїть у лаві' : '✅ не в лаві',
+    s.enemy === 'near' ? '🤖 ворог поруч' : s.enemy === 'far' ? '🤖 ворога видно, але він далеко' : '🙈 ворогів не видно'];
+  p.push(s.med ? '➕ видно аптечку' : '➕ аптечок не видно');
+  if (s.battery !== undefined || s.crate !== undefined) { if (s.battery !== undefined) p.push(s.battery ? '🔋 видно батарейку' : '🔋 батарейок не видно'); if (s.crate) p.push('📦 видно ящик'); }
+  return p.join(' · ');
+}
+function showChallenge(ti){
+  const id = pickChallenge(ti), isBug = id[0] === 'b', C = (isBug ? CH_BUG : CH_PREDICT)[+id.slice(1)];
+  setTop(`🧠 Виклик інженера: ${esc(G.teams[ti].name)}`, queueChips(ti));
+  let h = `<div class="row" style="justify-content:space-between"><h1 style="margin:0">${tname(ti)} · ${isBug ? '🐞 Знайди баг' : '🔮 Що зробить робот?'}</h1><div style="font-size:22px">Правильно = <b>+${CHAL_COINS} 💰 і +${CHAL_PTS} очок</b></div></div>`;
+  let opts, correct, expl;
+  if (isBug) {
+    h += `<p>Програма робота${C.note ? ` (${C.note})` : ''}:</p>${progHtml(C.rules)}<p style="font-size:23px"><b>Що сталося на арені:</b> ${C.symptom}</p><h3>Що треба виправити?</h3>`;
+    opts = C.opts.map((t, k) => ({t, ok:k === 0})); expl = C.expl;
+  } else {
+    const f = sitFlags(C.sit), d = decide(C.rules, f);
+    h += `<p>Програма робота:</p>${progHtml(C.rules)}<div class="sit" style="margin-top:12px"><b>Ситуація:</b> ${sitText(C.sit)}</div><h3>Що робот зробить зараз?</h3>`;
+    const cand = []; C.rules.forEach(r => { if (!cand.includes(r.a)) cand.push(r.a); });
+    if (!cand.includes('idle')) cand.push('idle');
+    for (const extra of ['attack','wander','gotoMed','flee','escape']) if (cand.length < 4 && !cand.includes(extra)) cand.push(extra);
+    let pool = cand.filter(a => a !== d.a); shuffle(pool); pool = pool.slice(0, 3); pool.push(d.a);
+    opts = pool.map(a => ({t: a === 'idle' ? '😴 нічого — стоїть на місці' : `${ACTS[a].icon} ${ACTS[a].t}`, ok: a === d.a}));
+    expl = C.rules.map((r, k) => {
+      const ct = condTrue(r.c, f), fe = feasible(r.a, f);
+      if (k > d.i && d.i >= 0) return null;
+      if (!ct) return `Правило ${k + 1}: умова «${CONDS[r.c].t}» не виконується → далі.`;
+      if (!fe) return `Правило ${k + 1}: умова виконується, але дія неможлива (${r.a === 'gotoMed' ? 'аптечки не видно' : r.a === 'gotoBattery' ? 'батарейки не видно' : r.a === 'gotoCrate' ? 'ящика не видно' : r.a === 'escape' ? 'робот не в лаві' : 'ворога не видно'}) → далі.`;
+      return `Правило ${k + 1}: умова виконується і дія можлива → <b>✅ робот виконує «${ACTS[r.a].t}»</b>.`;
+    }).filter(Boolean).join('<br>') + (d.i < 0 ? '<br><b>Жодне правило не підійшло → робот стоїть.</b>' : '');
+  }
+  shuffle(opts);
+  h += opts.map((o, k) => `<button class="choice" data-k="${k}">${String.fromCharCode(65 + k)}. ${o.t}</button>`).join('');
+  h += `<div id="chalFb"></div>`;
+  $('chalCard').innerHTML = h; show('ovChal');
+  let answered = false;
+  $('chalCard').querySelectorAll('.choice').forEach(b => b.onclick = () => {
+    if (answered) return; answered = true;
+    const o = opts[+b.dataset.k], tm = G.teams[ti];
+    $('chalCard').querySelectorAll('.choice').forEach((bb, k) => { if (opts[k].ok) bb.classList.add('right'); });
+    if (!o.ok) b.classList.add('wrong');
+    if (o.ok) { tm.coins += CHAL_COINS; tm.total += CHAL_PTS; tm.chal = (tm.chal || 0) + 1; }
+    save();
+    $('chalFb').innerHTML = `<div class="${o.ok ? 'hint' : 'hint'}" style="${o.ok ? '' : 'background:#350a0a;border-color:#b91c1c'};font-size:21px">${o.ok ? `🎉 <b>Правильно! +${CHAL_COINS} 💰, +${CHAL_PTS} очок.</b>` : '❌ <b>Ні.</b>'}<br>${expl}</div>
+      <div class="footer"><button class="btn green big" id="bToWs">До майстерні 🔧</button></div>`;
+    $('bToWs').onclick = () => { hide('ovChal'); openWorkshop(ti, true); };
+  });
+}
+
+/* ---------- перед раундом ---------- */
+function showPre(){
+  hide('ws'); show('arena');
+  G.stage = {phase:'pre', idx:0}; save();
+  B = newBattle(G); battleRes = null;
+  setTop(`⚔️ Раунд ${G.round + 1} з ${G.rounds}`, evChips(), {fight:true, clock:true});
+  $('clock').textContent = ROUND_TIME;
+  renderSide();
+  const fr = evForecast(G.round);
+  $('preCard').innerHTML = `<h1>Раунд ${G.round + 1} з ${G.rounds}: роботи на арені!</h1>
+    <h2>Прогноз подій</h2><table>${fr.map(k => `<tr><td style="white-space:nowrap;font-size:24px"><b>${EVENTS[k].icon} ${EVENTS[k].name}</b></td><td>${EVENTS[k].desc}</td></tr>`).join('')}</table>
+    <h2>Як рахуються очки</h2><p>💥 1 очко за кожні ${PTS.dmgPer} шкоди · 🏆 +${PTS.kill} за зламаного ворога · 📦 +${PTS.crate} за ящик (і +10 💰) · 🛡️ +${PTS.survive}, якщо робот доживе до кінця.<br><span class="muted">Раунд триває ${ROUND_TIME} с або поки на арені не залишиться один робот.</span></p>
+    <div class="footer"><button class="btn primary big" id="bPreGo">До арени ▶</button></div>`;
+  show('ovPre');
+  $('bPreGo').onclick = () => hide('ovPre');
+}
+function evChips(){
+  if (!B) return '';
+  return B.ev.map(e => `<div class="chip ev ${e.done ? 'done' : ''}">${EVENTS[e.k].icon} ${EVENTS[e.k].name}</div>`).join('');
+}
+$('bFight').onclick = () => { if (G.stage.phase !== 'pre') return; G.stage = {phase:'battle', idx:0}; speed = 1; $('bSpeed').textContent = '×1'; setTop(`⚔️ Раунд ${G.round + 1} з ${G.rounds}`, evChips(), {speed:true, clock:true}); };
+$('bSpeed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $('bSpeed').textContent = '×' + speed; };
+
+/* ---------- арена: малювання ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let AW = 0, AH = 0, SC = 1, OX = 0, OY = 0, DPR = 1;
+function resizeArena(){
+  const wrap = $('arenaWrap'); DPR = window.devicePixelRatio || 1;
+  AW = wrap.clientWidth; AH = wrap.clientHeight;
+  cv.width = AW * DPR; cv.height = AH * DPR; cv.style.width = AW + 'px'; cv.style.height = AH + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  SC = Math.min((AW - 30) / ARENA.w, (AH - 30) / ARENA.h); OX = (AW - ARENA.w * SC) / 2; OY = (AH - ARENA.h * SC) / 2;
+}
+window.addEventListener('resize', () => { if ($('arena').classList.contains('show')) resizeArena(); });
+const X = x => OX + x * SC, Y = y => OY + y * SC;
+function drawArena(now){
+  if (!B) return;
+  if (AW !== $('arenaWrap').clientWidth || AH !== $('arenaWrap').clientHeight) resizeArena();
+  const t = now / 1000, dark = B.dark > B.t, smoke = B.smoke > B.t;
+  ctx.clearRect(0, 0, AW, AH);
+  // підлога
+  ctx.fillStyle = '#1b2433'; ctx.fillRect(X(0), Y(0), ARENA.w * SC, ARENA.h * SC);
+  ctx.strokeStyle = 'rgba(148,163,184,.08)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= ARENA.w; x += 50) { ctx.beginPath(); ctx.moveTo(X(x), Y(0)); ctx.lineTo(X(x), Y(ARENA.h)); ctx.stroke(); }
+  for (let y = 0; y <= ARENA.h; y += 50) { ctx.beginPath(); ctx.moveTo(X(0), Y(y)); ctx.lineTo(X(ARENA.w), Y(y)); ctx.stroke(); }
+  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.strokeRect(X(0), Y(0), ARENA.w * SC, ARENA.h * SC);
+  // зони
+  for (const z of B.zones) {
+    const grow = Math.min(1, (B.t - z.born) / 0.8);
+    if (z.type === 'lava') {
+      const left = z.until - B.t, fade = left < 1.5 ? left / 1.5 : 1;
+      const g = ctx.createRadialGradient(X(z.x), Y(z.y), 0, X(z.x), Y(z.y), z.r * SC * grow);
+      g.addColorStop(0, `rgba(254,240,138,${.95*fade})`); g.addColorStop(.5, `rgba(249,115,22,${.9*fade})`); g.addColorStop(1, `rgba(185,28,28,${.75*fade})`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(z.x), Y(z.y), z.r * SC * grow, 0, 7); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${.35*fade})`; for (let k = 0; k < 6; k++) { const a = k + t * 0.7, rr = z.r * 0.55 * ((k * 37 % 10) / 10); ctx.beginPath(); ctx.arc(X(z.x + Math.cos(a) * rr), Y(z.y + Math.sin(a * 1.3) * rr), 3 + (Math.sin(t * 3 + k) + 1) * 2, 0, 7); ctx.fill(); }
+    } else {
+      ctx.fillStyle = 'rgba(120,113,108,.35)'; ctx.beginPath(); ctx.arc(X(z.x), Y(z.y), z.r * SC * grow, 0, 7); ctx.fill();
+      ctx.fillStyle = '#78716c'; for (let k = 0; k < 26; k++) { const a = (z.seed + k * 2.4), rr = z.r * Math.sqrt(((k * 53 + z.seed) % 100) / 100); ctx.beginPath(); ctx.arc(X(z.x + Math.cos(a) * rr), Y(z.y + Math.sin(a) * rr), (4 + k % 5) * SC, 0, 7); ctx.fill(); }
+    }
+  }
+  // предмети
+  for (const it of B.items) drawItem(X(it.x), Y(it.y), 14 * SC, it.type, t);
+  // роботи
+  for (const b of B.bots) {
+    const col = COLORS[b.ti], rb = G.teams[b.ti].robot, r = RB * SC;
+    if (!b.alive) { ctx.globalAlpha = .45; drawRobot(ctx, X(b.x), Y(b.y), r, '#334155', rb, b.ang); ctx.globalAlpha = 1; ctx.font = `${r}px "Segoe UI Emoji"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💥', X(b.x), Y(b.y)); continue; }
+    if (b.act === 'attack') { ctx.strokeStyle = hexA(col, .25); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), (b.s.reach + RB) * SC, 0, 7); ctx.stroke(); }
+    drawRobot(ctx, X(b.x), Y(b.y), r, col, rb, b.ang, {t: b.act === 'idle' || b.act === 'stun' ? 0 : t});
+    if (b.stun > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k + t * 8; ctx.moveTo(X(b.x) + Math.cos(a) * r * 1.3, Y(b.y) + Math.sin(a) * r * 1.3); ctx.lineTo(X(b.x) + Math.cos(a + .3) * r * 1.7, Y(b.y) + Math.sin(a + .3) * r * 1.7); } ctx.stroke(); }
+    if (b.slow > 0) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), r * 1.15, 0, 7); ctx.stroke(); }
+    // смужка і підпис
+    const bw = r * 2.4, bx = X(b.x) - bw / 2, by = Y(b.y) - r * 1.75;
+    ctx.fillStyle = '#0b1222'; ctx.fillRect(bx - 1, by - 1, bw + 2, 8);
+    ctx.fillStyle = b.hp / b.max > .4 ? '#22c55e' : '#ef4444'; ctx.fillRect(bx, by, bw * Math.max(0, b.hp / b.max), 6);
+    const ic = b.act === 'stun' ? '⚡' : b.act === 'idle' ? '😴' : ACTS[b.act].icon;
+    ctx.font = `${Math.max(14, r * .8)}px "Segoe UI Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(ic, X(b.x), by - 2);
+  }
+  // ефекти
+  for (const f of B.fx) {
+    const a = f.t / f.T;
+    if (f.k === 'boom') { ctx.fillStyle = `rgba(251,146,60,${a})`; ctx.beginPath(); ctx.arc(X(f.x), Y(f.y), (1 - a) * 60 * SC + 10, 0, 7); ctx.fill(); continue; }
+    if (f.k === 'pick') { ctx.font = `bold ${22}px "Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillText(f.type === 'med' ? '+35 ❤️' : f.type === 'battery' ? '+60 ⚡' : '+10 💰', X(f.x), Y(f.y) - (1 - a) * 40); continue; }
+    ctx.beginPath(); ctx.moveTo(X(f.x1), Y(f.y1)); ctx.lineTo(X(f.x2), Y(f.y2));
+    if (f.k === 'laser') { ctx.strokeStyle = `rgba(248,113,113,${a})`; ctx.lineWidth = 5; ctx.stroke(); }
+    else if (f.k === 'net') { ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); }
+    else { ctx.fillStyle = `rgba(250,204,21,${a})`; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(X(f.x2) + (Math.random() - .5) * 30 * SC, Y(f.y2) + (Math.random() - .5) * 30 * SC, 3, 0, 7); ctx.fill(); } }
+  }
+  // темрява й дим
+  if (dark) { ctx.fillStyle = 'rgba(2,4,12,.72)'; ctx.fillRect(X(0), Y(0), ARENA.w * SC, ARENA.h * SC); for (const b of B.bots) if (b.alive) { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), 60 * SC, 0, 7); ctx.fill(); } }
+  if (smoke) { for (let k = 0; k < 14; k++) { const sx = (k * 173 + t * 25 * (1 + k % 3)) % (ARENA.w + 200) - 100, sy = (k * 97) % ARENA.h; ctx.fillStyle = 'rgba(203,213,225,.18)'; ctx.beginPath(); ctx.arc(X(sx), Y(sy), 130 * SC, 0, 7); ctx.fill(); } }
+  // банер події
+  if (B.banner) {
+    const E = EVENTS[B.banner.k], a = Math.min(1, B.banner.t);
+    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(34,26,69,.92)'; const bw = 760, bh = 110;
+    ctx.beginPath(); ctx.roundRect(AW / 2 - bw / 2, 20, bw, bh, 18); ctx.fill(); ctx.strokeStyle = '#7c5cff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `800 40px "Segoe UI",sans-serif`; ctx.fillText(`${E.icon} ${E.name.toUpperCase()}!`, AW / 2, 56);
+    ctx.font = `20px "Segoe UI",sans-serif`; ctx.fillText(E.desc, AW / 2, 100); ctx.globalAlpha = 1;
+  }
+}
+function drawItem(x, y, r, type, t){
+  const bob = Math.sin(t * 3 + x) * 2;
+  ctx.save(); ctx.translate(x, y + bob);
+  ctx.shadowColor = type === 'med' ? '#f87171' : type === 'battery' ? '#4ade80' : '#fbbf24'; ctx.shadowBlur = 12;
+  if (type === 'med') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-r, -r, 2 * r, 2 * r, r * .3); ctx.fill(); ctx.fillStyle = '#dc2626'; ctx.fillRect(-r * .2, -r * .7, r * .4, r * 1.4); ctx.fillRect(-r * .7, -r * .2, r * 1.4, r * .4); }
+  else if (type === 'crate') { ctx.fillStyle = '#a16207'; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2; ctx.strokeRect(-r, -r, 2 * r, 2 * r); ctx.beginPath(); ctx.moveTo(-r, -r); ctx.lineTo(r, r); ctx.moveTo(r, -r); ctx.lineTo(-r, r); ctx.stroke(); }
+  else { ctx.fillStyle = '#16a34a'; ctx.fillRect(-r * .6, -r, r * 1.2, r * 2); ctx.fillStyle = '#d1d5db'; ctx.fillRect(-r * .25, -r * 1.25, r * .5, r * .25); ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.moveTo(r * .1, -r * .6); ctx.lineTo(-r * .3, r * .1); ctx.lineTo(0, r * .1); ctx.lineTo(-r * .1, r * .6); ctx.lineTo(r * .3, -r * .1); ctx.lineTo(0, -r * .1); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function actLabel(b){
+  if (!b.alive) return '💥 зламаний' + (b.cause === 'lava' ? ' (лава)' : b.cause !== null ? ` (${esc(G.teams[b.cause].name)})` : '');
+  if (b.act === 'stun') return '⚡ заморожений ЕМІ';
+  if (b.act === 'idle') return '😴 жодне правило не підійшло';
+  return `${ACTS[b.act].icon} ${ACTS[b.act].t} <span class="muted">(правило ${b.rule + 1})</span>`;
+}
+function renderSide(){
+  if (!B) return;
+  $('side').innerHTML = B.bots.map(b => {
+    const tm = G.teams[b.ti];
+    const en = b.solar ? (B.dark > B.t ? '🌞 20%' : '🌞 ∞') : `${Math.round(b.energy)}/${b.emax}`;
+    return `<div class="tc ${b.alive ? '' : 'dead'}" style="border-left-color:${COLORS[b.ti]}">
+      <div class="nm"><span>${esc(tm.name)}</span><span>⭐ ${b.pts}</span></div>
+      <div class="bar"><i style="width:${Math.max(0, b.hp / b.max * 100)}%;background:${b.hp / b.max > .4 ? '#22c55e' : '#ef4444'}"></i></div>
+      <div class="small">❤️ ${Math.max(0, Math.round(b.hp))}/${b.max} · ⚡ ${en}${b.crates ? ` · 📦${b.crates}` : ''}${b.kills ? ` · 🏆${b.kills}` : ''}</div>
+      <div style="font-size:18px">${actLabel(b)}</div></div>`;
+  }).join('');
+}
+
+/* ---------- кінець раунду ---------- */
+function endRound(){
+  const res = finishRound(G, B);
+  G.stage = {phase: G.round >= G.rounds ? 'end' : 'upgrade', idx:0}; save();
+  setTop(`🏁 Раунд ${G.round} завершено`, '', {});
+  const order = res.map((r, i) => ({r, i})).sort((a, b) => b.r.pts - a.r.pts);
+  let h = `<h1>🏁 Раунд ${G.round} завершено</h1><table><tr><th>Команда</th><th>Стан</th><th>💥 Шкода</th><th>🏆</th><th>📦</th><th>➕</th><th>Очки раунду</th><th>Усього</th></tr>`;
+  order.forEach(({r, i}) => {
+    const st = r.alive ? '<span style="color:#86efac">🛡️ вцілів</span>' : `<span style="color:#fca5a5">💥 зламаний на ${Math.round(r.deathT)}-й с ${r.cause === 'lava' ? '(лава)' : r.cause !== null ? `(${esc(G.teams[r.cause].name)})` : ''}</span>`;
+    h += `<tr><td>${tname(i)}</td><td>${st}</td><td>${r.dmg} <span class="muted small">(+${r.dmgPts})</span></td><td>${r.kills}</td><td>${r.crates}</td><td>${r.meds}</td><td style="font-size:26px;font-weight:800">${r.pts}</td><td>${G.teams[i].total}</td></tr>`;
+  });
+  h += `</table>`;
+  const anyHints = G.teams.some(t => t.hints.length);
+  if (anyHints) { h += `<h2>💡 Поради інженерам</h2>`; G.teams.forEach((t, i) => { if (t.hints.length) h += `<div style="margin:6px 0">${tname(i)}: ${t.hints.map(x => `<div class="hint">${x}</div>`).join('')}</div>`; }); }
+  const last = G.stage.phase === 'end';
+  h += `<p class="muted small">Кожна команда отримує +${INCOME} 💰 і 💰 з ящиків. Роботів повністю відремонтовано.</p>
+    <div class="footer"><button class="btn ${last ? 'green' : 'primary'} big" id="bAfter">${last ? '🏆 Підсумки гри' : `Покращення роботів → раунд ${G.round + 1}`}</button></div>`;
+  $('resultCard').innerHTML = h; show('ovResult');
+  $('bAfter').onclick = () => { hide('ovResult'); last ? showEnd() : showTurn(); };
+}
+function gradeFor(total, best){ return best <= 0 ? 4 : Math.max(4, Math.min(12, Math.round(4 + 8 * total / best))); }
+function showEnd(){
+  hide('ws'); setTop('🏆 Підсумки', '', {});
+  const best = Math.max(...G.teams.map(t => t.total));
+  const order = G.teams.map((t, i) => ({t, i})).sort((a, b) => b.t.total - a.t.total);
+  let h = `<h1>🏆 Підсумки турніру</h1><table><tr><th>Місце</th><th>Команда</th>${Array.from({length:G.rounds}, (_, k) => `<th>Раунд ${k + 1}</th>`).join('')}<th>Виклики</th><th>Усього</th><th>Оцінка</th></tr>`;
+  order.forEach(({t, i}, p) => {
+    h += `<tr><td style="font-size:30px">${['🥇','🥈','🥉'][p] || p + 1}</td><td>${tname(i)}</td>${t.pts.map(x => `<td>${x}</td>`).join('')}<td>${(t.chal || 0)} × ${CHAL_PTS}</td><td><b style="font-size:24px">${t.total}</b></td><td style="font-size:32px;font-weight:800">${gradeFor(t.total, best)}</td></tr>`;
+  });
+  h += `</table><p class="muted">Оцінка: найкраща команда отримує 12, решта — пропорційно своїм очкам (мінімум 4). Оцінку отримує кожен учасник команди.</p>
+    <h2>Питання для підсумку</h2><ol>
+    <li>Яке правило в програмі виявилося найважливішим? Чому порядок правил має значення?</li>
+    <li>Яка подія арени найбільше нашкодила вашому роботу і що ви змінили після неї?</li>
+    <li>Де в реальному житті роботи працюють за правилами «ЯКЩО → ТО»? (робот-пилосос, марсохід, сапер…)</li></ol>
+    <div class="footer"><button class="btn red" id="bReset">Нова гра</button></div>`;
+  $('endCard').innerHTML = h; show('ovEnd');
+  $('bReset').onclick = () => { if (confirm('Почати нову гру? Результати цієї гри зникнуть.')) { clearSave(); location.reload(); } };
+}
+
+/* ---------- довідник і правила ---------- */
+function showRef(){
+  let h = `<h1>📘 Довідник конструктора</h1>`;
+  for (const st of STEPS.slice(0, 5)) {
+    h += `<h2>${st.title}</h2><table>`;
+    for (const p of Object.values(PARTS[st.key])) h += `<tr><td style="white-space:nowrap;width:230px"><b>${p.icon} ${p.name}</b></td><td style="width:80px">${p.cost} 💰</td><td class="small"><span class="pro">${p.pros.join('; ')}</span><br><span class="con">${p.cons.join('; ')}</span></td></tr>`;
+    h += `</table>`;
+  }
+  h += `<h2>Програма: умови (ЯКЩО)</h2><table>${Object.values(CONDS).map(c => `<tr><td><b>${c.t}</b></td><td class="small">${c.d}</td></tr>`).join('')}</table>
+    <h2>Програма: дії (ТО)</h2><table>${Object.values(ACTS).map(a => `<tr><td><b>${a.icon} ${a.t}</b></td><td class="small">${a.d}</td></tr>`).join('')}</table>
+    <h2>Події арени</h2><table>${Object.values(EVENTS).map(e => `<tr><td style="white-space:nowrap"><b>${e.icon} ${e.name}</b></td><td class="small">${e.desc}</td></tr>`).join('')}</table>
+    <div class="footer"><button class="btn primary big" onclick="hide('ovRef')">Закрити</button></div>`;
+  $('refCard').innerHTML = h; show('ovRef');
+}
+function showRules(){
+  $('rulesCard').innerHTML = `<h1>❓ Як грати</h1>
+  <h2>1. Конструювання (по черзі)</h2><p>Команди ходять по черзі, на дошці завжди видно, чий зараз хід. Оператор команди проходить 6 кроків: <b>шасі → корпус → датчик → інструмент → живлення → програма</b>. Бюджет ${START_COINS} 💰, тож на все найкраще не вистачить.</p>
+  <h2>2. Програма «ЯКЩО → ТО»</h2><p>Робот щомиті перевіряє правила <b>згори донизу</b> і виконує перше, що підходить. Якщо дія неможлива (не видно аптечки), бере наступне правило. Якщо не підійшло жодне, робот стоїть. <b>Порядок правил вирішує все!</b></p>
+  <h2>3. Бій</h2><p>Усі роботи разом виходять на арену на ${ROUND_TIME} с. Події (лава, темрява, дим, ЕМІ, обвал) з’являються в оголошений заздалегідь спосіб. На підлозі є аптечки ➕, батарейки 🔋 і ящики 📦. Зламаний робот вибуває до кінця раунду.</p>
+  <h2>4. Між раундами</h2><p>Кожна команда по черзі отримує <b>виклик інженера</b> («Що зробить робот?» або «Знайди баг»). Правильна відповідь дає +${CHAL_COINS} 💰 і +${CHAL_PTS} очок. Потім у майстерні можна поміняти деталі (знята повертає половину ціни) і переписати програму. Кожен раунд дає +${INCOME} 💰, ремонт безкоштовний.</p>
+  <h2>Очки</h2><p>💥 1 за кожні ${PTS.dmgPer} шкоди · 🏆 +${PTS.kill} за зламаного ворога · 📦 +${PTS.crate} за ящик · 🛡️ +${PTS.survive} за виживання · 🧠 +${CHAL_PTS} за виклик.</p>
+  <h2>Ролі в команді <span class="muted small">(змінюються щораунду)</span></h2><ul><li>🎮 <b>Оператор</b> — єдиний, хто торкається дошки.</li><li>🧠 <b>Програміст</b> — вирішує, які правила і в якому порядку.</li><li>🛠️ <b>Конструктор</b> — вибирає деталі.</li><li>💰 <b>Кошторисник</b> — рахує монети.</li></ul>
+  <div class="footer"><button class="btn primary big" onclick="hide('ovRules')">Зрозуміло</button></div>`;
+  show('ovRules');
+}
+$('bRef').onclick = showRef; $('bRules').onclick = showRules;
+$('bFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e){} };
+
+/* ---------- головний цикл ---------- */
+let lastT = performance.now(), sideT = 0;
+function loop(now){
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (G && G.stage.phase === 'battle' && B && !B.done) {
+    const steps = Math.round(dt * 60 * speed);
+    for (let i = 0; i < steps && !B.done; i++) stepBattle(G, B, 1/60);
+    $('clock').textContent = Math.max(0, Math.ceil(ROUND_TIME - B.t));
+    sideT -= dt; if (sideT <= 0) { sideT = 0.2; renderSide(); $('chips').innerHTML = evChips(); }
+    if (B.done) { renderSide(); setTimeout(endRound, 900); G.stage.phase = 'ending'; }
+  }
+  if ($('arena').classList.contains('show')) drawArena(now);
+  if (WS && $('pv')) { const c = $('pv').getContext('2d'); c.fillStyle = '#0b1222'; c.fillRect(0, 0, 400, 230); c.strokeStyle = '#1e293b'; for (let x = 0; x < 400; x += 25) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 230); c.stroke(); } for (let y = 0; y < 230; y += 25) { c.beginPath(); c.moveTo(0, y); c.lineTo(400, y); c.stroke(); } drawRobot(c, 190, 118, 62, COLORS[WS.ti], WS.draft, 0, {t: now / 1000}); }
+  requestAnimationFrame(loop);
+}
+renderSetup(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
