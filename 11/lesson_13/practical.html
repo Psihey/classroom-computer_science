@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 14: Фінальна перевірка знань — SQL</title>
+<style>
+:root{
+  --bg1:#2a0f5c; --bg2:#0f0828; --card:rgba(255,255,255,.07); --line:rgba(255,255,255,.18);
+  --text:#fff; --muted:#c7bfe6;
+  --accent:#00e5ff; --pink:#ff3d8b; --gold:#ffd23f; --ok:#2ee59d; --bad:#ff4d6d; --warn:#ffb020;
+  --a:#e21b3c; --b:#1368ce; --c:#d89e00; --d:#26890c;
+  --code-bg:#0b0820; --code-text:#f1edff; --kw:#5cd6ff; --str:#9cff8f; --num:#ffd23f;
+  --easy:#0fa3b1; --mid:#7b2ff7; --hard:#e21b3c;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font:19px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;
+  background:radial-gradient(1200px 700px at 15% -10%,#6a1bb5 0%,transparent 60%),radial-gradient(900px 600px at 110% 20%,#0a6ea8 0%,transparent 55%),radial-gradient(800px 600px at 50% 120%,#b8125f 0%,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:radial-gradient(#fff 1px,transparent 1.5px);background-size:28px 28px}
+.wrap{position:relative;max-width:1100px;margin:0 auto;padding:16px 16px 60px}
+header{padding:20px 0 0;text-align:center}
+.kicker{display:inline-block;font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#1a0b3d;background:var(--gold);padding:4px 14px;border-radius:999px}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.1;margin:12px 0 8px;font-weight:900;background:linear-gradient(90deg,var(--gold),var(--pink) 50%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:26px;margin:0 0 14px;font-weight:800}
+.lead{font-size:18px;color:var(--muted);margin:0 auto 6px;max-width:820px}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;background:rgba(255,255,255,.12);padding:1px 6px;border-radius:6px;font-size:.9em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px;margin:20px 0;backdrop-filter:blur(8px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--pink),#ff7a3d);color:#fff;padding:14px 26px;border-radius:14px;font-weight:800;border:0;cursor:pointer;font-size:20px;font-family:inherit;box-shadow:0 6px 0 #a3134f,0 10px 24px rgba(255,61,139,.35);transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #a3134f}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:rgba(255,255,255,.08);color:#fff;border:2px solid var(--line);box-shadow:none}
+.btn.ok{background:linear-gradient(135deg,#19c37d,#0fa3b1);box-shadow:0 6px 0 #0b7a6b,0 10px 24px rgba(46,229,157,.3)}
+.btn.sm{padding:9px 16px;font-size:16px}
+.small{font-size:15px;color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+input[type=text],input[type=password]{font:inherit;font-size:22px;font-weight:700;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:rgba(0,0,0,.25);color:#fff}
+input::placeholder{color:#a99fd0;font-weight:400}
+input:focus{outline:3px solid var(--accent);border-color:transparent}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:22px 0}
+.rules div{border-radius:16px;padding:12px 16px;font-size:16px;color:#fff;font-weight:600}
+.rules div:nth-child(1){background:linear-gradient(135deg,#7b2ff7,#4b1fb3)}
+.rules div:nth-child(2){background:linear-gradient(135deg,#1368ce,#0a8fd8)}
+.rules div:nth-child(3){background:linear-gradient(135deg,#26890c,#1fb26b)}
+.rules div:nth-child(4){background:linear-gradient(135deg,#d89e00,#ff7a3d)}
+.rules div:nth-child(5){background:linear-gradient(135deg,#e21b3c,#ff3d8b)}
+.rules div:nth-child(6){background:linear-gradient(135deg,#0fa3b1,#2ee59d)}
+.rules b{display:block;font-size:22px;font-weight:900}
+.err{color:var(--bad);font-weight:700;font-size:16px;min-height:24px;margin-top:6px}
+
+/* Тест */
+.hud{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chip{background:rgba(0,0,0,.3);border:2px solid var(--line);border-radius:999px;padding:6px 18px;font-weight:900;font-size:20px}
+.chip.who{background:var(--gold);color:#1a0b3d;border-color:var(--gold)}
+.chip.time{font-variant-numeric:tabular-nums}
+.chip.time.low{background:var(--warn);border-color:var(--warn);color:#2a1600}
+.chip.time.crit{background:var(--bad);border-color:var(--bad);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.6}}
+.tbar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:16px}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--ok),var(--gold),var(--pink));transition:width .25s linear}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.nav button{width:44px;height:44px;border-radius:12px;border:2px solid transparent;font:inherit;font-weight:900;font-size:18px;color:#fff;cursor:pointer;background:rgba(255,255,255,.12)}
+.nav button.l-easy{border-color:var(--easy)}.nav button.l-mid{border-color:var(--mid)}.nav button.l-hard{border-color:var(--hard)}
+.nav button.done.l-easy{background:var(--easy)}.nav button.done.l-mid{background:var(--mid)}.nav button.done.l-hard{background:var(--hard)}
+.nav button.cur{outline:3px solid #fff;outline-offset:2px}
+.lvl{display:inline-block;font-size:15px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:5px 14px;border-radius:999px;color:#fff}
+.lvl.easy{background:var(--easy)}.lvl.mid{background:var(--mid)}.lvl.hard{background:var(--hard)}
+.prompt{font-size:clamp(23px,2.8vw,31px);font-weight:800;line-height:1.3;margin:12px 0 16px}
+pre{background:var(--code-bg);color:var(--code-text);border-radius:16px;padding:14px 20px;overflow-x:auto;font:clamp(18px,2.1vw,23px)/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;margin:10px 0 18px;white-space:pre-wrap;border:2px solid rgba(92,214,255,.35)}
+.k{color:var(--kw);font-weight:700}.s{color:var(--str)}.n{color:var(--num)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.opts{grid-template-columns:1fr}}
+.opt{text-align:left;font:inherit;font-weight:700;font-size:clamp(18px,2vw,23px);padding:16px 18px;border-radius:16px;border:3px solid transparent;color:#fff;cursor:pointer;min-height:78px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .1s,opacity .2s}
+.opt:nth-child(1){background:var(--a)}.opt:nth-child(2){background:var(--b)}.opt:nth-child(3){background:var(--c)}.opt:nth-child(4){background:var(--d)}
+.opt b{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:20px}
+.opt.code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:clamp(15px,1.6vw,19px);font-weight:600}
+.opt.code .k,.opt.code .s,.opt.code .n{color:#fff}
+.opt:hover{transform:translateY(-3px)}
+.opt:disabled{cursor:default}.opt:disabled:hover{transform:none}
+.opts.locked .opt{opacity:.3;filter:grayscale(.6)}
+.opts.locked .opt.right{opacity:1;filter:none;border-color:#fff;box-shadow:0 0 28px rgba(46,229,157,.8)}
+.opts.locked .opt.wrong{opacity:.85;filter:none;border-color:var(--bad)}
+.opt.right b::after{content:"✓"}.opt.wrong b::after{content:"✗"}
+.opt.right b span,.opt.wrong b span{display:none}
+.feedback{border-radius:16px;padding:14px 20px;margin:18px 0 0;font-size:20px;font-weight:600}
+.feedback.ok{background:rgba(46,229,157,.18);border:2px solid var(--ok)}
+.feedback.bad{background:rgba(255,77,109,.18);border:2px solid var(--bad)}
+.nav button.done.good{background:var(--ok);color:#0b2e20}
+.nav button.done.miss{background:var(--bad)}
+.mini{border-collapse:separate;border-spacing:0;font-size:17px;margin:4px 0 14px;background:rgba(0,0,0,.3);border-radius:14px;overflow:hidden}
+.mini th,.mini td{padding:5px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.mini th{background:#26890c;color:#fff;font-family:ui-monospace,Consolas,monospace}
+.mini tr:first-child th{background:#1d6b09}
+.mini td.null{color:#a99fd0;font-style:italic}
+.tablewrap{overflow-x:auto}
+.foot{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:22px}
+
+/* Результат */
+.grade{font-size:clamp(110px,17vw,190px);font-weight:900;line-height:1;text-align:center;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,210,63,.5))}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:18px 0}
+.stats div{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;color:var(--muted)}
+.stats b{display:block;color:#fff;font-size:22px}
+.stats .warnb b{color:var(--warn)}
+.breakdown{width:100%;border-collapse:collapse;font-size:17px;margin:14px 0}
+.breakdown td,.breakdown th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.breakdown th{color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+.breakdown .yes{color:var(--ok);font-weight:900}.breakdown .no{color:var(--bad);font-weight:900}
+.breakdown .key{color:var(--gold);font-size:15px;display:block;margin-top:2px}
+.hidden{display:none!important}
+
+/* Модальне вікно */
+.modal{position:fixed;inset:0;background:rgba(5,2,20,.75);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal .card{max-width:520px;width:100%;margin:0;background:#1d0f47}
+.lock{position:fixed;right:10px;bottom:8px;background:none;border:0;font-size:18px;opacity:.25;cursor:pointer;z-index:40}
+.lock:hover{opacity:.7}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+
+<header>
+  <div class="kicker">11 клас • Урок 14 • Фінальна перевірка</div>
+  <h1>Перевірка знань: SQL-запити</h1>
+  <p class="lead">Теми уроків 11–12: умови <code>WHERE</code>, <code>AND</code>/<code>OR</code>/<code>NOT</code>, <code>IN</code>, <code>BETWEEN</code>, <code>LIKE</code>, <code>NULL</code>, <code>ORDER BY</code>, <code>LIMIT</code>, агрегатні функції <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>.</p>
+</header>
+
+<!-- Старт -->
+<section class="card hidden" id="startCard">
+  <h2>Перед початком</h2>
+  <div class="rules">
+    <div><b>15 питань</b>6 легких, 7 середніх, 2 складні</div>
+    <div><b>30 хвилин</b>коли час закінчиться, тест завершиться сам</div>
+    <div><b>Бали</b>легке — 1, середнє — 2, складне — 3. Разом 26</div>
+    <div><b>Оцінка</b>за 12-бальною шкалою: бали × 12 ÷ 26</div>
+    <div><b>Інше питання</b>можна замінити питання 5 разів, поки не відповів на нього</div>
+    <div><b>Відповідь одразу</b>після вибору видно, правильно чи ні. Змінити відповідь не можна</div>
+    <div><b>Одна спроба</b>тест не можна почати заново. Якщо оновиш сторінку, він продовжиться з того ж місця, а час іде далі</div>
+  </div>
+  <div class="row">
+    <input type="text" id="sName" placeholder="Прізвище та імʼя" style="flex:1;min-width:260px" maxlength="60">
+    <button class="btn ok" id="sGo">Почати тест →</button>
+  </div>
+  <div class="err" id="sErr"></div>
+  <p class="small">Подумай перед тим, як натиснути: відповідь зараховується з першого разу. Переходити між питаннями можна кнопками з номерами.</p>
+</section>
+
+<!-- Тест -->
+<section class="card hidden" id="testCard">
+  <div class="hud">
+    <span class="chip who" id="hWho"></span>
+    <span class="chip time" id="hTime">30:00</span>
+    <span class="chip" id="hDone">0 / 15</span>
+    <span class="sp"></span>
+    <button class="btn ghost sm" id="hSwap">Інше питання (5)</button>
+  </div>
+  <div class="tbar"><i id="hBar"></i></div>
+  <div class="nav" id="hNav"></div>
+  <div id="stage"></div>
+  <div class="foot">
+    <button class="btn ghost sm" id="fPrev">← Назад</button>
+    <button class="btn" id="fNext">Далі →</button>
+    <span class="sp"></span>
+    <button class="btn ok sm" id="fFinish">Завершити тест</button>
+  </div>
+</section>
+
+<!-- Результат -->
+<section class="card hidden" id="resCard">
+  <h2 id="resTitle" style="text-align:center">Тест завершено</h2>
+  <div class="grade" id="resGrade">0</div>
+  <p class="small" style="text-align:center;margin-top:0">оцінка з 12 • <span id="resPts"></span></p>
+  <div class="stats" id="resStats"></div>
+  <table class="breakdown" id="resTable"></table>
+  <p class="small">Покажи цей екран учителю. Почати тест заново може лише вчитель.</p>
+</section>
+
+</div>
+
+<button class="lock" id="lockBtn" title="Для вчителя">🔒</button>
+
+<!-- Модальні вікна -->
+<div class="modal hidden" id="mConfirm"><div class="card">
+  <h2>Завершити тест?</h2>
+  <p id="mConfirmText"></p>
+  <div class="row"><button class="btn ok" id="mYes">Так, завершити</button><button class="btn ghost sm" id="mNo">Повернутися</button></div>
+</div></div>
+
+<div class="modal hidden" id="mTeacher"><div class="card">
+  <h2>Для вчителя</h2>
+  <div id="tLogin">
+    <div class="row"><input type="password" id="tPin" placeholder="PIN" style="width:180px" inputmode="numeric" autocomplete="off"><button class="btn sm" id="tOk">Увійти</button></div>
+    <div class="err" id="tErr"></div>
+  </div>
+  <div id="tMenu" class="hidden">
+    <p class="small" id="tInfo"></p>
+    <div class="row" style="flex-direction:column;align-items:stretch">
+      <button class="btn sm" id="tKeys">Показати правильні відповіді</button>
+      <button class="btn sm" id="tExtra">Додати 5 хвилин</button>
+      <button class="btn sm" id="tReset" style="background:linear-gradient(135deg,#e21b3c,#ff3d8b)">Почати тест заново (новий учень)</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn ghost sm" id="tClose">Закрити</button></div>
+</div></div>
+
+<script>
+(function(){
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var KW=/\b(SELECT|FROM|WHERE|AND|OR|NOT|LIKE|IN|IS|NULL|BETWEEN|AS|ORDER|BY|DESC|ASC|LIMIT|COUNT|SUM|AVG|MIN|MAX|ROUND)\b/g;
+function hl(code){
+  return String(code).split(/('[^']*')/).map(function(part,i){
+    if(i%2) return '<span class="s">'+esc(part)+'</span>';
+    return esc(part).replace(KW,'<span class="k">$1</span>').replace(/(^|[^\w.])(\d+(?:\.\d+)?)\b/g,'$1<span class="n">$2</span>');
+  }).join('');
+}
+
+/* ---------- Налаштування ---------- */
+var TOTAL_SEC=30*60, SWAPS=5, PLAN=[['easy',6],['mid',7],['hard',2]];
+var PTS={easy:1,mid:2,hard:3}, LVL_NAME={easy:'Легке • 1 бал',mid:'Середнє • 2 бали',hard:'Складне • 3 бали'};
+var PIN_HASH=2088403890; // PIN учителя: 4711
+var KEY='cs11-l14-final-v1';
+
+/* ---------- Таблиці для питань «що поверне запит» ---------- */
+/*DATA*/
+var TABLES={
+ students:{name:'Students',note:'учні',cols:['Id','Name','City','Age','Score','Email'],rows:[
+  [1,'Оля','Київ',16,10,'olya@ukr.net'],[2,'Макс','Львів',17,7,null],[3,'Іра','Київ',17,12,'ira@gmail.com'],
+  [4,'Денис','Одеса',16,5,null],[5,'Софія','Львів',16,9,'sofia@gmail.com'],[6,'Артем','Київ',17,8,'artem@ukr.net']]},
+ products:{name:'Products',note:'товари магазину, ціна в гривнях',cols:['Id','Name','Category','Price','Stock'],rows:[
+  [1,'Ноутбук','Техніка',25000,4],[2,'Мишка','Техніка',400,30],[3,'Зошит','Канцелярія',25,200],
+  [4,'Ручка','Канцелярія',15,500],[5,'Навушники','Техніка',1200,12],[6,'Рюкзак','Аксесуари',900,null]]},
+ films:{name:'Films',note:'фільми, тривалість у хвилинах',cols:['Id','Title','Year','Genre','Minutes'],rows:[
+  [1,'Інтерстеллар',2014,'Фантастика',169],[2,'Мавка',2023,'Анімація',99],[3,'Аватар',2009,'Фантастика',162],
+  [4,'Король Лев',1994,'Анімація',88],[5,'Дюна',2021,'Фантастика',155],[6,'Титанік',1997,'Драма',194]]},
+ track:{name:'Track',note:'GenreId: 1 — Rock, 9 — Pop, 21 — Drama',cols:['TrackId','Name','GenreId','Composer','Milliseconds'],rows:[
+  [1,'Rain Song',1,'Page',300000],[2,'Train',1,null,180000],[3,'Lovely',9,'Eilish',200000],
+  [4,'Brain Damage',1,null,240000],[5,'Love Story',9,'Swift',220000],[6,'Pilot',21,null,2700000]]}
+};
+
+/* ---------- Банк питань ----------
+   q — питання, table — яку таблицю показати, code — запит,
+   a — правильна відповідь, w — неправильні, c — варіанти є кодом, e — пояснення для вчителя */
+var BANK={
+ easy:[
+  {id:'e1',q:'Що поверне запит?',table:'students',code:"SELECT Name FROM Students WHERE City = 'Львів';",a:'Макс, Софія',w:['Оля, Іра, Артем','Денис','Макс']},
+  {id:'e2',q:'Що поверне запит?',table:'students',code:'SELECT COUNT(*) FROM Students WHERE Age = 17;',a:'3',w:['2','6','17']},
+  {id:'e3',q:'Що поверне запит?',table:'students',code:'SELECT Name FROM Students WHERE Score > 9;',a:'Оля, Іра',w:['Оля, Іра, Софія','Іра','Макс, Денис']},
+  {id:'e4',q:'Що поверне запит?',table:'products',code:'SELECT Name FROM Products WHERE Price < 100;',a:'Зошит, Ручка',w:['Мишка, Зошит, Ручка','Ноутбук','Ручка']},
+  {id:'e5',q:'Що поверне запит?',table:'products',code:"SELECT COUNT(*) FROM Products WHERE Category = 'Техніка';",a:'3',w:['2','6','1']},
+  {id:'e6',q:'Що поверне запит?',table:'films',code:"SELECT Title FROM Films WHERE Genre = 'Анімація';",a:'Мавка, Король Лев',w:['Мавка','Аватар, Дюна','Король Лев, Титанік']},
+  {id:'e7',q:'Що поверне запит?',table:'films',code:'SELECT Title FROM Films WHERE Year > 2015;',a:'Мавка, Дюна',w:['Інтерстеллар, Мавка, Дюна','Дюна','Аватар, Титанік']},
+  {id:'e8',q:'Що поверне запит?',table:'students',code:'SELECT Name, City FROM Students WHERE Id = 4;',a:'Денис, Одеса',w:['Денис','Одеса','4, Денис, Одеса, 16, 5']},
+  {id:'e9',q:'Скільки стовпців покаже запит?',table:'students',code:'SELECT * FROM Students WHERE Id = 1;',a:'6',w:['1','2','5']},
+  {id:'e10',q:'Що поверне запит?',table:'products',code:'SELECT Name FROM Products ORDER BY Price DESC LIMIT 1;',a:'Ноутбук',w:['Ручка','Рюкзак','Навушники']},
+  {id:'e11',q:'Що поверне запит?',table:'films',code:'SELECT Title FROM Films ORDER BY Minutes LIMIT 1;',a:'Король Лев',w:['Титанік','Мавка','Інтерстеллар']},
+  {id:'e12',q:'Що поверне запит?',table:'students',code:"SELECT Name FROM Students WHERE City <> 'Київ';",a:'Макс, Денис, Софія',w:['Оля, Іра, Артем','Макс, Софія','Денис']},
+  {id:'e13',q:'Який правильний порядок частин запиту?',a:'SELECT → FROM → WHERE → ORDER BY → LIMIT',w:['SELECT → WHERE → FROM → ORDER BY → LIMIT','FROM → SELECT → WHERE → LIMIT → ORDER BY','SELECT → FROM → ORDER BY → WHERE → LIMIT']},
+  {id:'e14',q:'Що означає зірочка в запиті SELECT * FROM Students?',a:'усі стовпці таблиці',w:['усі таблиці бази','перший рядок','множення']},
+  {id:'e15',q:'Що робить слово DESC після ORDER BY?',a:'сортує від більшого до меншого',w:['сортує від меншого до більшого','видаляє рядки','показує опис таблиці']},
+  {id:'e16',q:'Що повертає COUNT(*)?',a:'кількість рядків',w:['суму чисел у стовпці','усі стовпці','найбільше значення']},
+  {id:'e17',q:'Яка функція рахує середнє значення?',a:'AVG()',w:['SUM()','MAX()','COUNT()']},
+  {id:'e18',q:'Як правильно записати умову з текстом?',a:"City = 'Київ'",w:['City = Київ','City = (Київ)','City = Київ;'],c:true},
+  {id:'e19',q:'Як у SQL пишеться «не дорівнює»?',a:'<>',w:['=!','><','=/='],c:true},
+  {id:'e20',q:'Коли рядок проходить умову з AND?',a:'коли виконуються обидві умови',w:['коли виконується хоча б одна умова','коли не виконується жодна','завжди']},
+  {id:'e21',q:'Коли рядок проходить умову з OR?',a:'коли виконується хоча б одна умова',w:['лише коли виконуються обидві','коли не виконується жодна','ніколи']},
+  {id:'e22',q:'Скільки мілісекунд в одній хвилині?',a:'60 000',w:['1 000','6 000','600 000']},
+  {id:'e23',q:'Що означає NULL у таблиці?',a:'значення невідоме',w:['нуль','пробіл','помилку в таблиці']},
+  {id:'e24',q:'Що робить LIMIT 5 у кінці запиту?',a:'показує не більше 5 рядків',w:['показує лише 5-й рядок','показує рядки, де значення більше 5','показує 5 стовпців']}
+ ],
+ mid:[
+  {id:'m1',q:'Що поверне запит?',table:'students',code:"SELECT Name FROM Students WHERE City = 'Київ' AND Age = 16;",a:'Оля',w:['Оля, Іра, Артем','Оля, Денис, Софія','Іра, Артем'],e:'Київ і 16 років одночасно — лише Оля.'},
+  {id:'m2',q:'Що поверне запит?',table:'students',code:"SELECT COUNT(*) FROM Students WHERE City = 'Одеса' OR Score >= 10;",a:'3',w:['1','2','4'],e:'Денис (Одеса), Оля (10), Іра (12).'},
+  {id:'m3',q:'Що поверне запит?',table:'students',code:"SELECT Name FROM Students WHERE City IN ('Львів', 'Одеса');",a:'Макс, Денис, Софія',w:['Макс, Софія','Денис','Оля, Іра, Артем']},
+  {id:'m4',q:'Що поверне запит?',table:'students',code:'SELECT Name FROM Students WHERE Score BETWEEN 8 AND 10;',a:'Оля, Софія, Артем',w:['Софія','Софія, Артем','Оля, Софія'],e:'BETWEEN включає краї: 10, 9 і 8.'},
+  {id:'m5',q:'Що поверне запит?',table:'students',code:'SELECT Name FROM Students WHERE Email IS NULL;',a:'Макс, Денис',w:['нікого','Оля, Іра, Софія, Артем','Макс']},
+  {id:'m6',q:'Що поверне запит?',table:'students',code:"SELECT AVG(Score) FROM Students WHERE City = 'Київ';",a:'10',w:['30','3','12'],e:'(10 + 12 + 8) ÷ 3 = 10.'},
+  {id:'m7',q:'Що поверне запит?',table:'products',code:"SELECT SUM(Stock) FROM Products WHERE Category = 'Канцелярія';",a:'700',w:['2','40','500'],e:'200 + 500 = 700.'},
+  {id:'m8',q:'Що поверне запит?',table:'products',code:"SELECT Name FROM Products WHERE Name LIKE 'Н%';",a:'Ноутбук, Навушники',w:['Ноутбук','Навушники','Ноутбук, Навушники, Ручка']},
+  {id:'m9',q:'Що поверне запит?',table:'products',code:'SELECT MAX(Price), MIN(Price) FROM Products;',a:'25000 і 15',w:['15 і 25000','Ноутбук і Ручка','25000 і 400'],e:'MAX і MIN повертають числа, а не назви.'},
+  {id:'m10',q:'Що поверне запит?',table:'films',code:"SELECT Title FROM Films WHERE Genre = 'Фантастика'\nORDER BY Year DESC LIMIT 2;",a:'Дюна, Інтерстеллар',w:['Аватар, Інтерстеллар','Інтерстеллар, Аватар','Дюна']},
+  {id:'m11',q:'Що поверне запит?',table:'films',code:'SELECT COUNT(*) FROM Films WHERE Minutes > 120 AND Year < 2010;',a:'2',w:['1','3','4'],e:'Аватар (2009) і Титанік (1997).'},
+  {id:'m12',q:'Що поверне запит?',table:'films',code:"SELECT Title FROM Films WHERE Title LIKE '%ан%';",a:'Титанік',w:['Мавка','Аватар, Титанік','нікого'],e:'«ан» підряд є лише в слові Тит-ан-ік.'},
+  {id:'m13',q:'Потрібні учні з Києва або Львова. Який запит правильний?',a:"SELECT Name FROM Students WHERE City IN ('Київ', 'Львів');",w:["SELECT Name FROM Students WHERE City = 'Київ' OR 'Львів';","SELECT Name FROM Students WHERE City = 'Київ' AND City = 'Львів';","SELECT Name FROM Students WHERE City IN 'Київ', 'Львів';"],c:true,e:'Список після IN — у дужках.'},
+  {id:'m14',q:'Потрібні товари з ціною від 100 до 1000 грн включно. Який запит правильний?',a:'SELECT Name FROM Products WHERE Price BETWEEN 100 AND 1000;',w:['SELECT Name FROM Products WHERE Price > 100 AND Price < 1000;','SELECT Name FROM Products WHERE Price BETWEEN 100 OR 1000;','SELECT Name FROM Products WHERE Price IN (100, 1000);'],c:true,e:'BETWEEN включає обидва краї.'},
+  {id:'m15',q:'У запиті є помилка. Яка?',code:'SELECT Title FROM Films LIMIT 3 ORDER BY Year DESC;',a:'LIMIT має стояти після ORDER BY',w:['DESC треба писати перед ORDER BY','після SELECT бракує зірочки','ORDER BY не можна писати з DESC']},
+  {id:'m16',q:'Потрібна НАЗВА найдовшого фільму. Який запит правильний?',a:'SELECT Title FROM Films ORDER BY Minutes DESC LIMIT 1;',w:['SELECT MAX(Minutes) FROM Films;','SELECT Title FROM Films LIMIT 1;','SELECT Title FROM Films ORDER BY Minutes LIMIT 1;'],c:true,e:'MAX поверне лише число. Без DESC буде найкоротший.'},
+  {id:'m17',q:'Що поверне запит?',table:'track',code:'SELECT COUNT(*) FROM Track WHERE GenreId IN (9, 21);',a:'3',w:['2','1','6']},
+  {id:'m18',q:'Що поверне запит?',table:'students',code:'SELECT Name FROM Students ORDER BY Score DESC LIMIT 3;',a:'Іра, Оля, Софія',w:['Оля, Макс, Іра','Денис, Макс, Артем','Іра']}
+ ],
+ hard:[
+  {id:'h1',q:'Що поверне запит?',table:'students',code:'SELECT COUNT(*), COUNT(Email) FROM Students;',a:'6 і 4',w:['6 і 6','4 і 4','6 і 2'],e:'COUNT(*) рахує всі рядки, COUNT(Email) — лише ті, де Email не NULL.'},
+  {id:'h2',q:'Що поверне запит? Уважно: тут немає дужок.',table:'students',code:"SELECT Name FROM Students\nWHERE City = 'Львів' OR City = 'Одеса' AND Score > 8;",a:'Макс, Софія',w:['Софія','Макс, Денис, Софія','Денис'],e:'AND виконується раніше за OR: усі зі Львова + з Одеси з оцінкою > 8 (таких немає).'},
+  {id:'h3',q:'Що поверне запит?',table:'products',code:'SELECT Name FROM Products\nWHERE Stock IS NULL OR Price > 1000\nORDER BY Price;',a:'Рюкзак, Навушники, Ноутбук',w:['Ноутбук, Навушники, Рюкзак','Навушники, Ноутбук','Рюкзак'],e:'Рюкзак (кількість невідома), Навушники і Ноутбук (дорожчі за 1000), від дешевшого.'},
+  {id:'h4',q:'Що поверне запит?',table:'films',code:"SELECT AVG(Minutes) FROM Films WHERE Genre = 'Фантастика';",a:'162',w:['486','3','169'],e:'(169 + 162 + 155) ÷ 3 = 162.'},
+  {id:'h5',q:'Що поверне запит і чи встигнемо подивитися ці фільми за 3 години (180 хв)?',table:'films',code:"SELECT SUM(Minutes) FROM Films WHERE Genre = 'Анімація';",a:'187 — не встигнемо',w:['187 — встигнемо','2 — встигнемо','99 — встигнемо'],e:'99 + 88 = 187 хв, це більше за 180.'},
+  {id:'h6',q:'Потрібна НАЗВА найдешевшого товару з категорії «Техніка». Який запит правильний?',a:"SELECT Name FROM Products WHERE Category = 'Техніка' ORDER BY Price LIMIT 1;",w:["SELECT MIN(Price) FROM Products WHERE Category = 'Техніка';","SELECT Name FROM Products WHERE Category = 'Техніка' ORDER BY Price DESC LIMIT 1;","SELECT Name FROM Products WHERE Category = 'Техніка' LIMIT 1;"],c:true,e:'MIN поверне число, DESC дасть найдорожчий, без ORDER BY — будь-який.'},
+  {id:'h7',q:'Що поверне запит?',table:'track',code:"SELECT Name FROM Track WHERE Name LIKE '%rain%';",a:'Rain Song, Train, Brain Damage',w:['Train, Brain Damage','Rain Song','Rain Song, Train'],e:'LIKE не зважає на великі/малі латинські літери і шукає послідовність букв будь-де.'},
+  {id:'h8',q:'Що поверне запит?',table:'films',code:'SELECT Minutes / 60, Minutes / 60.0\nFROM Films WHERE Id = 2;',a:'1 і 1.65',w:['1.65 і 1.65','1 і 1','2 і 1.65'],e:'Ціле ÷ ціле дає ціле (1). З 60.0 — дробове: 99 ÷ 60 = 1.65.'},
+  {id:'h9',q:'Що поверне запит?',table:'students',code:"SELECT COUNT(*) FROM Students\nWHERE Age BETWEEN 16 AND 17 AND City <> 'Київ';",a:'3',w:['6','0','2'],e:'Усім 16 або 17, а не з Києва — Макс, Денис, Софія.'},
+  {id:'h10',q:'Потрібні учні з Києва або Львова, в яких оцінка 9 і вище. Який запит правильний?',a:"SELECT Name FROM Students WHERE (City = 'Київ' OR City = 'Львів') AND Score >= 9;",w:["SELECT Name FROM Students WHERE City = 'Київ' OR City = 'Львів' AND Score >= 9;","SELECT Name FROM Students WHERE (City = 'Київ' OR 'Львів') AND Score >= 9;","SELECT Name FROM Students WHERE (City = 'Київ' OR City = 'Львів') AND Score > 9;"],c:true,e:'Без дужок AND «зʼїсть» частину умови. «9 і вище» — це >=.'}
+ ]
+};
+/*END*/
+function tableHTML(key){
+  var T=TABLES[key];
+  return '<div class="tablewrap"><table class="mini"><tr><th colspan="'+T.cols.length+'" style="text-align:center">'+T.name+' <span style="font-weight:400">('+esc(T.note)+')</span></th></tr><tr>'+
+    T.cols.map(function(c){return '<th>'+c+'</th>'}).join('')+'</tr>'+
+    T.rows.map(function(r){return '<tr>'+r.map(function(v){return v===null?'<td class="null">NULL</td>':'<td>'+esc(v)+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>';
+}
+var BY_ID={}; Object.keys(BANK).forEach(function(l){BANK[l].forEach(function(it){it.lvl=l;BY_ID[it.id]=it})});
+
+/* ---------- Збереження ---------- */
+function load(){try{var v=localStorage.getItem(KEY);return v?JSON.parse(v):null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function wipe(){try{localStorage.removeItem(KEY)}catch(e){}}
+function hash(s){var x=5381;for(var i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))|0;return x}
+function hm(ts){var d=new Date(ts);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function mmss(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+('0'+sec%60).slice(-2)}
+
+var S=load(), timerId=null, showKeys=false;
+
+function makeQ(it){return {id:it.id,lvl:it.lvl,opts:shuffle([it.a].concat(it.w)),ans:null}}
+function newTest(name){
+  var qs=[];
+  PLAN.forEach(function(p){shuffle(BANK[p[0]]).slice(0,p[1]).forEach(function(it){qs.push(makeQ(it))})});
+  return {name:name,status:'run',start:Date.now(),deadline:Date.now()+TOTAL_SEC*1000,qs:qs,cur:0,swaps:SWAPS,out:[],reloads:0,leaves:0,extra:0,end:null,timeout:false};
+}
+
+function show(id){['startCard','testCard','resCard'].forEach(function(c){$(c).classList.toggle('hidden',c!==id)})}
+
+/* ---------- Старт ---------- */
+$('sGo').onclick=function(){
+  if(S) return;
+  var n=$('sName').value.trim().replace(/\s+/g,' ');
+  if(n.length<3||n.indexOf(' ')<0){$('sErr').textContent='Впиши прізвище та імʼя.';return}
+  S=newTest(n); save(); runTest();
+};
+$('sName').onkeydown=function(e){if(e.key==='Enter')$('sGo').click()};
+
+/* ---------- Тест ---------- */
+function runTest(){
+  show('testCard'); render(); startTimer();
+}
+function startTimer(){
+  clearInterval(timerId);
+  function tick(){
+    if(!S||S.status!=='run'){clearInterval(timerId);return}
+    var left=(S.deadline-Date.now())/1000, el=$('hTime');
+    if(left<=0){S.timeout=true;finish();return}
+    el.textContent=mmss(left);
+    el.classList.toggle('low',left<=300&&left>60); el.classList.toggle('crit',left<=60);
+    $('hBar').style.width=Math.max(0,Math.min(100,left/(TOTAL_SEC+S.extra)*100))+'%';
+  }
+  tick(); timerId=setInterval(tick,250);
+}
+function isOk(q){return q.ans!==null&&q.opts[q.ans]===BY_ID[q.id].a}
+function answered(){return S.qs.filter(function(q){return q.ans!==null}).length}
+
+function render(){
+  var q=S.qs[S.cur], it=BY_ID[q.id], h='';
+  $('hWho').textContent=S.name;
+  $('hDone').textContent=answered()+' / '+S.qs.length;
+  $('hNav').innerHTML=S.qs.map(function(x,i){
+    return '<button data-i="'+i+'" class="l-'+x.lvl+(x.ans!==null?' done '+(isOk(x)?'good':'miss'):'')+(i===S.cur?' cur':'')+'">'+(i+1)+'</button>';
+  }).join('');
+  [].forEach.call($('hNav').children,function(b){b.onclick=function(){S.cur=+b.dataset.i;save();render()}});
+  h+='<span class="lvl '+q.lvl+'">Питання '+(S.cur+1)+' • '+LVL_NAME[q.lvl]+'</span>';
+  h+='<div class="prompt">'+esc(it.q)+'</div>';
+  if(it.table) h+=tableHTML(it.table);
+  if(it.code) h+='<pre>'+hl(it.code)+'</pre>';
+  var lock=q.ans!==null;
+  h+='<div class="opts'+(lock?' locked':'')+'">'+q.opts.map(function(o,i){
+    var cls=!lock?'':o===it.a?' right':q.ans===i?' wrong':'';
+    return '<button class="opt'+(it.c?' code':'')+cls+'" data-i="'+i+'"'+(lock?' disabled':'')+'><b><span>'+['▲','◆','●','■'][i]+'</span></b><span>'+(it.c?hl(o):esc(o))+'</span></button>';
+  }).join('')+'</div>';
+  if(lock){
+    var ok=isOk(q);
+    h+='<div class="feedback '+(ok?'ok':'bad')+'"><b>'+(ok?'Правильно! +'+PTS[q.lvl]+(PTS[q.lvl]===1?' бал':' бали'):'Неправильно, 0 балів')+'.</b> '+(it.e?esc(it.e):ok?'':'Правильна відповідь підсвічена зеленим.')+'</div>';
+  }
+  $('stage').innerHTML=h;
+  [].forEach.call(document.querySelectorAll('.opt'),function(b){b.onclick=function(){
+    if(q.ans!==null||S.status!=='run') return;
+    q.ans=+b.dataset.i; save(); render();
+    if(isOk(q)) confetti(PTS[q.lvl]*40);
+  }});
+  $('hSwap').textContent='Інше питання ('+S.swaps+')';
+  $('hSwap').disabled=S.swaps<=0||q.ans!==null||!freeFor(q.lvl).length;
+  $('hSwap').title=q.ans!==null?'Замінити можна лише питання, на яке ще не відповів':'Замінити це питання на інше такого ж рівня';
+  $('fPrev').disabled=S.cur===0;
+  $('fNext').disabled=S.cur===S.qs.length-1;
+}
+function freeFor(lvl){
+  var inTest=S.qs.map(function(x){return x.id});
+  return BANK[lvl].filter(function(it){return inTest.indexOf(it.id)<0&&S.out.indexOf(it.id)<0});
+}
+$('hSwap').onclick=function(){
+  var q=S.qs[S.cur]; if(S.swaps<=0||q.ans!==null) return;
+  var free=freeFor(q.lvl); if(!free.length) return;
+  S.out.push(q.id);
+  S.qs[S.cur]=makeQ(free[Math.floor(Math.random()*free.length)]);
+  S.swaps--; save(); render();
+};
+$('fPrev').onclick=function(){if(S.cur>0){S.cur--;save();render()}};
+$('fNext').onclick=function(){if(S.cur<S.qs.length-1){S.cur++;save();render()}};
+$('fFinish').onclick=function(){
+  var left=S.qs.length-answered();
+  $('mConfirmText').textContent=left?('Без відповіді залишилось питань: '+left+'. Після завершення повернутися до них не можна.'):'Усі питання мають відповідь. Після завершення змінити відповіді вже не можна.';
+  $('mConfirm').classList.remove('hidden');
+};
+$('mNo').onclick=function(){$('mConfirm').classList.add('hidden')};
+$('mYes').onclick=function(){$('mConfirm').classList.add('hidden');finish()};
+
+var unloading=false;
+window.addEventListener('beforeunload',function(){unloading=true});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden&&!unloading&&S&&S.status==='run'){S.leaves++;save()}
+});
+
+/* ---------- Підсумок ---------- */
+function score(){
+  var pts=0, per={easy:[0,0],mid:[0,0],hard:[0,0]};
+  S.qs.forEach(function(q){
+    var it=BY_ID[q.id], ok=q.ans!==null&&q.opts[q.ans]===it.a;
+    per[q.lvl][1]++; if(ok){per[q.lvl][0]++;pts+=PTS[q.lvl]}
+  });
+  var max=PLAN.reduce(function(s,p){return s+PTS[p[0]]*p[1]},0);
+  return {pts:pts,max:max,grade:Math.max(1,Math.round(pts*12/max)),per:per};
+}
+function finish(){
+  if(S.status!=='run') return;
+  S.status='done'; S.end=Math.min(Date.now(),S.deadline); save();
+  clearInterval(timerId); showResult(true);
+}
+function showResult(fresh){
+  show('resCard');
+  var r=score();
+  $('resTitle').textContent=S.timeout?'Час вийшов — тест завершено':'Тест завершено';
+  $('resGrade').textContent=r.grade;
+  $('resPts').textContent=r.pts+' з '+r.max+' балів';
+  var st='';
+  st+='<div><b>'+esc(S.name)+'</b>учень</div>';
+  st+='<div><b>'+r.per.easy[0]+' / '+r.per.easy[1]+'</b>легкі правильно</div>';
+  st+='<div><b>'+r.per.mid[0]+' / '+r.per.mid[1]+'</b>середні правильно</div>';
+  st+='<div><b>'+r.per.hard[0]+' / '+r.per.hard[1]+'</b>складні правильно</div>';
+  st+='<div><b>'+mmss((S.end-S.start)/1000)+'</b>витрачено часу</div>';
+  st+='<div><b>'+hm(S.start)+' – '+hm(S.end)+'</b>початок і кінець</div>';
+  st+='<div><b>'+(SWAPS-S.swaps)+'</b>замінено питань</div>';
+  st+='<div class="'+(S.reloads?'warnb':'')+'"><b>'+S.reloads+'</b>оновлень сторінки</div>';
+  st+='<div class="'+(S.leaves?'warnb':'')+'"><b>'+S.leaves+'</b>виходів зі сторінки</div>';
+  if(S.extra) st+='<div><b>+'+Math.round(S.extra/60)+' хв</b>додав учитель</div>';
+  $('resStats').innerHTML=st;
+  var t='<tr><th>№</th><th>Питання</th><th>Рівень</th><th>Результат</th></tr>';
+  S.qs.forEach(function(q,i){
+    var it=BY_ID[q.id], ok=q.ans!==null&&q.opts[q.ans]===it.a;
+    var res=q.ans===null?'<span class="no">—</span>':ok?'<span class="yes">✓ +'+PTS[q.lvl]+'</span>':'<span class="no">✗</span>';
+    var txt=esc(it.q)+(it.code?'<br><code>'+esc(it.code.replace(/\n/g,' '))+'</code>':'');
+    if(showKeys){
+      txt+='<span class="key">Відповідь учня: '+(q.ans===null?'—':esc(q.opts[q.ans]))+'</span>';
+      txt+='<span class="key">Правильно: '+esc(it.a)+(it.e?' — '+esc(it.e):'')+'</span>';
+    }
+    t+='<tr><td>'+(i+1)+'</td><td>'+txt+'</td><td>'+PTS[q.lvl]+' б.</td><td>'+res+'</td></tr>';
+  });
+  $('resTable').innerHTML=t;
+  if(fresh&&r.grade>=7) confetti(r.grade>=10?220:120);
+}
+
+/* ---------- Вчитель ---------- */
+$('lockBtn').onclick=function(){
+  $('tLogin').classList.remove('hidden'); $('tMenu').classList.add('hidden');
+  $('tPin').value=''; $('tErr').textContent='';
+  $('mTeacher').classList.remove('hidden'); setTimeout(function(){$('tPin').focus()},50);
+};
+$('tClose').onclick=function(){$('mTeacher').classList.add('hidden')};
+$('tPin').onkeydown=function(e){if(e.key==='Enter')$('tOk').click()};
+$('tOk').onclick=function(){
+  if(hash($('tPin').value.trim())!==PIN_HASH){$('tErr').textContent='Неправильний PIN.';return}
+  $('tLogin').classList.add('hidden'); $('tMenu').classList.remove('hidden');
+  $('tInfo').textContent=!S?'Тест ще не розпочато.':S.status==='run'?('Іде тест: '+S.name+', відповідей '+answered()+' з 15.'):('Тест завершено: '+S.name+', оцінка '+score().grade+'.');
+  $('tKeys').disabled=!S||S.status!=='done';
+  $('tExtra').disabled=!S||S.status!=='run';
+};
+$('tKeys').onclick=function(){showKeys=!showKeys;$('tKeys').textContent=showKeys?'Сховати правильні відповіді':'Показати правильні відповіді';showResult(false);$('mTeacher').classList.add('hidden')};
+$('tExtra').onclick=function(){S.deadline+=300000;S.extra+=300;save();$('mTeacher').classList.add('hidden')};
+$('tReset').onclick=function(){
+  clearInterval(timerId); wipe(); S=null; showKeys=false;
+  $('tKeys').textContent='Показати правильні відповіді';
+  $('sName').value=''; $('sErr').textContent='';
+  $('mTeacher').classList.add('hidden'); show('startCard');
+};
+
+/* ---------- Конфеті ---------- */
+function confetti(n){
+  var cv=$('confetti'), ctx=cv.getContext('2d'); cv.width=innerWidth; cv.height=innerHeight;
+  var cols=['#ffd23f','#ff3d8b','#00e5ff','#2ee59d','#7b2ff7'], ps=[];
+  for(var i=0;i<n;i++) ps.push({x:cv.width/2+(Math.random()-.5)*200,y:cv.height/3,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,s:6+Math.random()*6,c:cols[i%cols.length],r:Math.random()*6});
+  var f=0;(function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height); f++;
+    ps.forEach(function(p){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);ctx.restore()});
+    if(f<140) requestAnimationFrame(draw); else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* ---------- Запуск: продовжуємо, а не починаємо заново ---------- */
+if(!S) show('startCard');
+else if(S.status==='run'){S.reloads++;save();runTest()}
+else showResult(false);
+})();
+</script>
+</body>
+</html>
