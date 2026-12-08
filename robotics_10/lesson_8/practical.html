@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проста система сигналізації</title>
+<style>
+:root{
+  --bg:#f7f8fb; --card:#ffffff; --text:#1d2433; --muted:#5b6478; --line:#e3e7ef;
+  --accent:#3b6fd8; --accent-soft:#e8effc; --ok:#1f9d63; --ok-soft:#e5f6ee;
+  --warn:#c77700; --warn-soft:#fff4e0; --bad:#d23f3f; --bad-soft:#fdeaea;
+  --gold:#a86b00; --gold-soft:#fff3d6;
+  --code-bg:#1e2433; --code-text:#e6e9f2; --kw:#7fb4ff; --str:#9be29b; --num:#ffc66d; --cm:#8a93a8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151c; --card:#1b2029; --text:#e6e9f2; --muted:#9aa3b8; --line:#2c3341;
+  --accent:#7aa5ff; --accent-soft:#1f2a40; --ok:#4fd197; --ok-soft:#173327;
+  --warn:#ffb648; --warn-soft:#3a2c14; --bad:#ff7b7b; --bad-soft:#3a1c1c;
+  --gold:#ffcc66; --gold-soft:#3a3016; --code-bg:#0d1017;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+header{padding:28px 0 8px}
+.kicker{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.15;margin:8px 0 12px}
+h2{font-size:24px;margin:0 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h3{font-size:18px;margin:18px 0 6px}
+.lead{font-size:18px;color:var(--muted);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:22px 0}
+.theme-btn{position:fixed;top:12px;right:12px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px;z-index:5}
+a{color:var(--accent)}
+.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:600;border:0;cursor:pointer;font-size:16px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btn.sm{padding:7px 12px;font-size:14.5px;border-radius:9px}
+.btn.ghost.active{background:var(--accent);color:#fff}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.92em}
+pre{position:relative;background:var(--code-bg);color:var(--code-text);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15.5px/1.55 ui-monospace,"Cascadia Code",Consolas,monospace;margin:8px 0}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+.k{color:var(--kw);font-weight:700}.n{color:var(--num)}.c{color:var(--cm);font-style:italic}
+.copy{position:absolute;top:8px;right:8px;background:#ffffff1a;color:#cfd6e6;border:0;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px}
+.copy:hover{background:#ffffff33}
+.callout{border-left:5px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px 16px;margin:14px 0}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+.callout.bad{border-color:var(--bad);background:var(--bad-soft)}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:13.5px}
+td code{word-break:break-word}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.check input{margin-top:6px;width:18px;height:18px}
+.small{font-size:14px;color:var(--muted)}
+.scroll{overflow-x:auto}
+.section-divider{margin:56px 0 0;padding:28px 0 8px;border-top:3px solid var(--accent)}
+.toplinks{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+@media(max-width:560px){th,td{padding:7px 4px;font-size:14px}}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.st{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;align-items:center;min-width:120px;text-align:center}
+.st small{color:var(--muted);font-size:13px}
+.st .ic{font-size:24px;line-height:1.2}
+.arrow{color:var(--muted)}
+.step{display:flex;gap:14px;align-items:flex-start;border-top:1px dashed var(--line);padding:14px 0 4px}
+.step:first-of-type{border-top:0}
+.step>div{flex:1;min-width:0}
+.sn{flex:none;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.step p{margin:4px 0 8px}
+.expect{background:var(--ok-soft);border-left:4px solid var(--ok);border-radius:8px;padding:8px 12px}
+.expect::before{content:"👀 Має вийти: ";font-weight:700}
+.codehead{font-weight:700;font-size:14px;color:var(--muted);margin-top:8px}
+.svgwrap{overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px}
+.svgwrap svg{display:block;width:100%;min-width:560px;height:auto}
+ol.rules,ol.sub{margin:8px 0;padding-left:22px}
+ol.rules li,ol.sub li{margin:4px 0}
+
+.quiz{display:grid;gap:8px;margin:10px 0}
+.qi{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.qi .qt{flex:1 1 260px}
+.qi .fb{flex:1 1 100%;font-size:15px;display:none}
+.qi.done .fb{display:block}
+.qi.good{border-color:var(--ok)} .qi.good .fb{color:var(--ok)}
+.qi.badans{border-color:var(--bad)} .qi.badans .fb{color:var(--bad)}
+
+#btnx .bar{transition:opacity .2s}
+#btnx .bridge2{opacity:0;transition:opacity .15s}
+#btnx.pressed .bridge2{opacity:1}
+#btnx.pressed .cap2{fill:#1b4fb8}
+.okc{color:var(--ok);font-weight:700}.badc{color:var(--bad);font-weight:700}
+.s{color:var(--str)}
+/* ---------- симулятор логіки ---------- */
+.simctl{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.simgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.simgrid{grid-template-columns:1fr}}
+.simbox{border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);transition:border-color .2s}
+.simbox.alarm{border-color:var(--bad)}
+.simbox h3{margin:0 0 8px;font-size:17px}
+.simrow{display:flex;align-items:center;gap:14px;margin:8px 0;flex-wrap:wrap}
+.lamp{width:34px;height:34px;border-radius:50%;background:#5b2222;border:2px solid var(--text);flex:none}
+.simbox.alarm .lamp{animation:blink .4s steps(1) infinite}
+@keyframes blink{0%{background:#ff3b3b;box-shadow:0 0 18px #ff3b3b}50%{background:#5b2222;box-shadow:none}}
+.snd{font-size:28px;line-height:1}
+.var{font-family:ui-monospace,Consolas,monospace;font-size:15px;padding:4px 10px;border-radius:8px;background:var(--accent-soft)}
+.var.t{background:var(--bad-soft);color:var(--bad);font-weight:700}
+.simtxt{font-size:15px;color:var(--muted);min-height:48px;margin:6px 0 0}
+.simbox.alarm .simtxt{color:var(--text)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+@media(max-width:620px){.cmp{grid-template-columns:1fr}}
+.cmp>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.cmp b.t{display:block;font-size:16px;margin-bottom:4px}
+@media (prefers-reduced-motion: reduce){.simbox.alarm .lamp{animation:none;background:#ff3b3b}}
+</style>
+</head>
+<body>
+<button class="theme-btn" id="themeBtn">🌓 Світла / темна тема</button>
+<div class="wrap">
+
+<header id="theory">
+  <div class="kicker">10 клас • Робототехніка • Проєкт</div>
+  <h1>🚨 Проста система сигналізації</h1>
+  <p class="lead">Дзвінок з минулого уроку чекав, поки хтось натисне кнопку. Справжня сигналізація нікого не чекає: вона <b>сама помічає людину</b> датчиком руху й вмикає сирену. Ще одна важлива річ: якщо злодій вибіг, сигналізація <b>не замовкає</b>. Вона <b>пам'ятає</b>, що була тривога, поки власник не натисне кнопку «Скинути».</p>
+  <div class="toplinks"><a class="btn" href="#practical">Перейти до практичної ↓</a><a class="btn ghost" href="#memory">Як працює «пам'ять» тривоги</a></div>
+</header>
+
+<section class="card">
+  <h2>🎯 Що будуємо</h2>
+  <div class="flow">
+    <div class="st"><span class="ic">🛡️</span><b>Охорона</b><small>тихо, нікого немає</small></div>
+    <span class="arrow">→</span>
+    <div class="st"><span class="ic">🚶</span><b>Хтось зайшов</b><small>датчик бачить рух</small></div>
+    <span class="arrow">→</span>
+    <div class="st"><span class="ic">🚨🔊</span><b>ТРИВОГА!</b><small>блимає і виє</small></div>
+    <span class="arrow">→</span>
+    <div class="st"><span class="ic">🏃🚨</span><b>Втік, але…</b><small>сирена далі виє</small></div>
+    <span class="arrow">→</span>
+    <div class="st"><span class="ic">🔘🛡️</span><b>Скинути</b><small>власник натиснув кнопку</small></div>
+  </div>
+  <div class="callout">💡 <b>Де таке є в житті?</b> Сигналізація в магазині чи квартирі, світло в під'їзді, яке вмикається саме, коли заходиш, автоматичні двері в супермаркеті. У всіх них стоїть такий самий датчик руху, як у нас сьогодні.</div>
+  <p>Деталі: <b>Arduino Uno R3</b>, <b>Breadboard Small</b>, <b>червоний світлодіод</b>, <b>резистор 220 Ω</b>, <b>кнопка (Pushbutton)</b>, <b>пищалка (Piezo)</b> і новенький <b>датчик руху (PIR Sensor)</b>.</p>
+  <div class="callout ok">✅ <b>Гарна новина:</b> майже вся схема в тебе вже є. Це дзвінок з минулого уроку. Сьогодні ти додаєш до нього лише <b>один датчик і три дроти</b>, а основна робота буде в коді.</div>
+</section>
+
+<!-- ======================= PIR ======================= -->
+<section class="card" id="pir">
+  <h2>👁️ Новий датчик: PIR, датчик руху</h2>
+  <p>Кожна людина тепла, тому вона весь час випромінює <b>інфрачервоне (теплове) світло</b>. Очима ми його не бачимо, а датчик PIR бачить. Коли тепла пляма <b>рухається</b> перед ним, датчик каже Arduino: «Тут хтось є!»</p>
+  <ul>
+    <li><b>PIR</b> — це «пасивний інфрачервоний» датчик. <b>Пасивний</b> означає, що сам він нічого не випромінює, тільки «дивиться».</li>
+    <li>Біла «кулька» зверху — це <b>лінза</b>. Вона збирає тепло з усієї кімнати, тому датчик бачить широко, майже як риба крізь акваріум.</li>
+    <li>Датчик реагує на <b>рух</b>. Тепла чашка чаю, яка стоїть на місці, його не обдурить.</li>
+  </ul>
+  <p>🖼️ <a href="https://www.google.com/search?tbm=isch&q=PIR+sensor+HC-SR501" target="_blank" rel="noopener">Подивитися, як виглядає справжній датчик PIR</a> (Google Картинки: «PIR sensor HC-SR501»)</p>
+
+  <h3>Три ніжки датчика</h3>
+  <div class="scroll"><table>
+    <tr><th>Ніжка (в Tinkercad)</th><th>Що це</th><th>Куди підключаємо</th></tr>
+    <tr><td><b>Power</b></td><td>живлення «+», датчику потрібна енергія, щоб працювати</td><td>пін <b>5V</b> на Arduino</td></tr>
+    <tr><td><b>Ground</b></td><td>«мінус», земля</td><td>лінія <b>−</b> (GND)</td></tr>
+    <tr><td><b>Signal</b></td><td>відповідь датчика: є рух чи немає</td><td>пін <b>4</b></td></tr>
+  </table></div>
+
+  <h3>⚠️ Увага: датчик «говорить» навпаки, ніж кнопка</h3>
+  <div class="cmp">
+    <div><b class="t">🔘 Кнопка (INPUT_PULLUP)</b>натиснули → <code>LOW</code><br>відпустили → <code>HIGH</code></div>
+    <div><b class="t">👁️ Датчик PIR (INPUT)</b>є рух → <code>HIGH</code><br>нікого немає → <code>LOW</code></div>
+  </div>
+  <p class="small">Датчик сам видає напругу на ніжці Signal, тому йому потрібен звичайний режим <code>pinMode(4, INPUT);</code>, а не INPUT_PULLUP.</p>
+
+  <div class="callout warn">🧪 <b>Як «рухатися» в Tinkercad:</b> під час симуляції <b>клацни на датчик</b>. Перед ним з'явиться зона огляду і маленька кулька. Ця кулька і є «людина». <b>Перетягни її мишкою в зону</b>, і датчик побачить рух. Витягни з зони, і через мить датчик перестане бачити.</div>
+</section>
+
+<!-- ======================= ПАМ'ЯТЬ ======================= -->
+<section class="card" id="memory">
+  <h2>🧠 Нове в коді: змінна-«пам'ять»</h2>
+  <p>Можна зробити сигналізацію точно як дзвінок: <b>якщо</b> датчик бачить рух — виє, <b>інакше</b> — тихо. Але подумай: злодій зайшов, сирена завила… а він <b>завмер на місці</b> або <b>вибіг</b>. Датчик більше нічого не бачить, і сирена замовкла. Сусіди нічого не помітили 🤦</p>
+  <p>Тому справжня сигналізація має <b>пам'ять</b>. Уяви стікер на холодильнику з написом <b>«ТРИВОГА!»</b>. Датчик побачив рух і приклеїв стікер. Стікер висить, навіть коли в кімнаті вже порожньо. Зняти його може лише власник кнопкою «Скинути».</p>
+  <p>У програмі такий «стікер» — це <b>змінна</b>:</p>
+<pre><code><span class="k">bool</span> alarm = <span class="k">false</span>;   <span class="c">// стікер: тривоги поки немає</span></code></pre>
+  <div class="scroll"><table>
+    <tr><th>Частина</th><th>Що означає</th></tr>
+    <tr><td><code>bool</code></td><td>тип змінної: може бути лише <code>true</code> (так, правда) або <code>false</code> (ні, неправда). Як вимикач: або увімкнено, або ні</td></tr>
+    <tr><td><code>alarm</code></td><td>ім'я змінної, ми самі його придумали (англ. «тривога»)</td></tr>
+    <tr><td><code style="white-space:nowrap">= false</code></td><td>на початку тривоги немає</td></tr>
+  </table></div>
+
+  <h3>Як змінна працює в програмі</h3>
+<pre><code><span class="k">if</span> (digitalRead(PIR) == HIGH) {   <span class="c">// датчик бачить рух</span>
+  alarm = <span class="k">true</span>;                    <span class="c">// приклеїти стікер «ТРИВОГА!»</span>
+}
+<span class="k">if</span> (digitalRead(BUTTON) == LOW) {  <span class="c">// власник натиснув «Скинути»</span>
+  alarm = <span class="k">false</span>;                   <span class="c">// зняти стікер</span>
+}
+<span class="k">if</span> (alarm == <span class="k">true</span>) {             <span class="c">// стікер висить?</span>
+  <span class="c">// сирена і блимання</span>
+}</code></pre>
+  <div class="callout">🔑 <b>Головне:</b> ніде немає рядка «коли людина пішла, <code>alarm = false</code>». Тому, коли датчик перестав бачити людину, змінна <b>залишається</b> <code>true</code>. Саме так програма «пам'ятає».</div>
+  <div class="callout warn">✍️ <b>Один знак чи два?</b> <code>alarm = true;</code> — <b>записати</b> в змінну (приклеїти стікер). <code>alarm == true</code> — <b>перевірити</b>, чи там true (подивитися на холодильник). Переплутаєш, і сигналізація поводитиметься дивно.</div>
+  <div class="callout">📍 Змінну пишемо <b>над</b> <code>setup()</code>, на самому початку програми. Якщо написати її всередині <code>loop()</code>, вона щоразу створюватиметься заново зі значенням <code>false</code>, тобто стікер зриватиметься тисячу разів на секунду.</div>
+
+  <h3>🎮 Спробуй сам: дві сигналізації поруч</h3>
+  <p>Ліворуч — сигналізація <b>без пам'яті</b> (як дзвінок). Праворуч — <b>з пам'яттю</b>. Пройди сценарій: <b>1)</b> впусти людину в кімнату, <b>2)</b> виведи її, <b>3)</b> натисни й потримай «Скинути». Порівняй, що відбувається.</p>
+  <div class="simctl">
+    <button class="btn ghost sm" id="simMove">🚶 Впустити людину в кімнату</button>
+    <button class="btn sm" id="simReset">🔘 Натисни й тримай «Скинути»</button>
+  </div>
+  <div class="simgrid">
+    <div class="simbox" id="box1">
+      <h3>❌ Без пам'яті</h3>
+      <div class="simrow"><span class="lamp"></span><span class="snd" id="snd1">🔇</span></div>
+      <p class="simtxt" id="txt1"></p>
+    </div>
+    <div class="simbox" id="box2">
+      <h3>✅ З пам'яттю</h3>
+      <div class="simrow"><span class="lamp"></span><span class="snd" id="snd2">🔇</span><span class="var" id="var2">alarm = false</span></div>
+      <p class="simtxt" id="txt2"></p>
+    </div>
+  </div>
+  <p class="small">Тут лише світло і значки, без звуку, щоб не заважати сусідам по класу 🙂</p>
+
+  <h3>🤔 Перевір: що буде?</h3>
+  <div class="quiz" id="quiz"></div>
+</section>
+
+<!-- ======================= СХЕМА ======================= -->
+<section class="card">
+  <h2>🔌 Схема підключення</h2>
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 380" role="img" aria-label="Схема підключення сигналізації">
+    <style>
+      .ln{stroke:var(--text);stroke-width:2.5;fill:none}
+      .pw{stroke:#e5484d;stroke-width:2.5;fill:none}
+      .gnd{stroke:var(--text);stroke-width:3.5;fill:none}
+      .tx{fill:var(--text);font:600 15px system-ui,sans-serif}
+      .tm{fill:var(--muted);font:13px system-ui,sans-serif}
+      .box{fill:var(--card);stroke:var(--text);stroke-width:2.5}
+      .ard{fill:#1f6fb2;stroke:#174f80;stroke-width:2}
+      .pin{fill:#fff;font:700 15px ui-monospace,Consolas,monospace}
+    </style>
+    <rect class="ard" x="20" y="30" width="150" height="330" rx="14"/>
+    <text x="95" y="62" text-anchor="middle" fill="#fff" style="font:700 16px system-ui">Arduino</text>
+    <text x="95" y="82" text-anchor="middle" fill="#cfe3ff" style="font:13px system-ui">Uno R3</text>
+    <text class="pin" x="160" y="115" text-anchor="end">13</text>
+    <text class="pin" x="160" y="165" text-anchor="end">8</text>
+    <text class="pin" x="160" y="215" text-anchor="end">2</text>
+    <text class="pin" x="160" y="265" text-anchor="end">4</text>
+    <text class="pin" x="160" y="305" text-anchor="end">5V</text>
+    <text class="pin" x="160" y="350" text-anchor="end">GND</text>
+    <!-- світлодіод -->
+    <path class="ln" d="M170 110 H250"/><rect class="box" x="250" y="100" width="60" height="20" rx="4"/><text class="tm" x="280" y="94" text-anchor="middle">220 Ω</text>
+    <path class="ln" d="M310 110 H390"/><circle cx="410" cy="110" r="18" fill="#e5484d" stroke="var(--text)" stroke-width="2"/>
+    <text class="tx" x="440" y="105">світлодіод</text><text class="tm" x="440" y="122">анод до резистора</text>
+    <path class="ln" d="M560 110 H640"/>
+    <!-- пищалка -->
+    <path class="ln" d="M170 160 H390"/>
+    <circle cx="410" cy="160" r="18" fill="#333" stroke="var(--text)" stroke-width="2"/><text x="410" y="166" text-anchor="middle" fill="#fff" style="font:700 16px system-ui">♪</text>
+    <text class="tx" x="440" y="155">пищалка (Piezo)</text><text class="tm" x="440" y="172">«+» до піна 8</text>
+    <path class="ln" d="M590 160 H640"/>
+    <!-- кнопка -->
+    <path class="ln" d="M170 210 H385"/>
+    <rect class="box" x="385" y="196" width="50" height="28" rx="5"/><circle cx="410" cy="210" r="8" fill="var(--muted)"/>
+    <text class="tx" x="450" y="205">кнопка «Скинути»</text><text class="tm" x="450" y="222">по діагоналі</text>
+    <path class="ln" d="M610 210 H640"/>
+    <!-- PIR -->
+    <path class="ln" d="M170 260 H385"/>
+    <path class="pw" d="M170 300 H385"/>
+    <rect class="box" x="385" y="248" width="70" height="66" rx="6"/>
+    <path d="M395 248 A25 22 0 0 1 445 248 Z" fill="#f4f4f4" stroke="var(--text)" stroke-width="2"/>
+    <text x="420" y="287" text-anchor="middle" class="tx">PIR</text>
+    <text class="tm" x="300" y="254" text-anchor="middle">Signal</text>
+    <text class="tm" x="300" y="294" text-anchor="middle" style="fill:#e5484d">Power</text>
+    <path class="ln" d="M455 282 H640"/>
+    <text class="tm" x="545" y="276" text-anchor="middle">Ground</text>
+    <text class="tx" x="470" y="262">датчик руху</text>
+    <!-- GND -->
+    <path class="gnd" d="M640 100 V345 H170"/>
+    <text x="652" y="170" fill="var(--text)" style="font:700 14px system-ui" transform="rotate(90 652 170)">спільний GND (−)</text>
+  </svg>
+  </div>
+  <p class="small">Чотири кола, і всі закінчуються на спільній лінії GND. Перші три такі самі, як у дзвінку. Нове тут тільки коло датчика. Червона лінія — живлення 5V: датчику, на відміну від світлодіода чи кнопки, потрібне власне живлення.</p>
+  <div class="scroll"><table>
+    <tr><th>Елемент</th><th>Звідки</th><th>Куди</th></tr>
+    <tr><td>🔴 Світлодіод</td><td>пін 13 → резистор → анод (зігнута ніжка)</td><td>катод (пряма) → GND</td></tr>
+    <tr><td>🔊 Piezo</td><td>пін 8 → «+» (Positive)</td><td>«−» (Negative) → GND</td></tr>
+    <tr><td>🔘 Кнопка «Скинути»</td><td>пін 2 → ніжка</td><td>протилежна по діагоналі ніжка → GND</td></tr>
+    <tr><td>👁️ <b>PIR (нове!)</b></td><td>Power → <b>5V</b>; Signal → пін <b>4</b></td><td>Ground → GND</td></tr>
+  </table></div>
+</section>
+
+<!-- ======================= ПОМИЛКИ ======================= -->
+<section class="card" id="errors">
+  <h2>🪲 Типові помилки</h2>
+  <div class="scroll"><table>
+    <tr><th>Що бачиш</th><th>Причина</th></tr>
+    <tr><td>Датчик ніяк не реагує на кульку</td><td>Немає дроту <b>Power → 5V</b>: без живлення датчик «спить». Або Signal іде не на пін 4</td></tr>
+    <tr><td>Не бачу кульки</td><td>Симуляцію не запущено, або ти не клацнув на сам датчик під час симуляції</td></tr>
+    <tr><td>Сирена виє одразу після запуску, без руху</td><td>Ніжки Power і Signal переплутані, або в коді <code>LOW</code> замість <code>HIGH</code> для датчика</td></tr>
+    <tr><td>Сигналізація замовкає, коли кулька виходить із зони</td><td>Це Код 1, без пам'яті. Або в Коді 2 зайвий <code>else</code>, який скидає <code>alarm</code></td></tr>
+    <tr><td>Кнопка «Скинути» не допомагає</td><td>Кулька ще в зоні: датчик знову бачить рух і вмикає тривогу. Спершу виведи «людину», потім скидай</td></tr>
+    <tr><td>Червона помилка <code>'alarm' was not declared</code></td><td>Забув рядок <code>bool alarm = false;</code> над <code>setup()</code>, або помилка в імені (<code>Alarm</code> ≠ <code>alarm</code>)</td></tr>
+    <tr><td>Тривога не вмикається ніколи</td><td>У рядку <code>alarm = true;</code> випадково написано <code>==</code></td></tr>
+    <tr><td>Нічого не чути</td><td>Увімкни звук у браузері; «+» пищалки має йти на пін 8</td></tr>
+  </table></div>
+  <p style="text-align:center;margin-top:18px"><a class="btn" href="#practical">Переходимо до практичної ↓</a></p>
+</section>
+
+<!-- ======================= ПРАКТИЧНА ======================= -->
+<header class="section-divider" id="practical">
+  <div class="kicker">10 клас • Робототехніка • Практична робота</div>
+  <h1 style="font-size:clamp(26px,4.5vw,36px)">🛠️ Збираємо сигналізацію крок за кроком</h1>
+  <p class="lead">Працюй у <b>Tinkercad Circuits</b>. Беремо готовий дзвінок з минулого уроку й перетворюємо його на сигналізацію. Після кожного кроку дивись на рядок <b>«Має вийти»</b>. Не виходить? Глянь у <a href="#errors">«Типові помилки»</a> вище.</p>
+  <div class="actions">
+    <a class="btn" href="https://www.tinkercad.com/joinclass/G4ZMM4ASB" target="_blank" rel="noopener">🌐 Увійти в клас Tinkercad</a>
+    <a class="btn ghost" href="#memory">↑ До пояснення про пам'ять</a>
+  </div>
+  <p class="small">Логін — номер твого столу: <b>table1 … table7</b>. Пароль не потрібен.</p>
+</header>
+
+<section class="card">
+  <h2>🧱 Частина 1. Додаємо датчик руху</h2>
+  <div class="step"><span class="sn">1</span><div>
+    <p>Увійди в клас → ліворуч <b>Circuits</b>. Знайди свій проєкт <b>«Дзвінок Прізвище»</b>, наведи на нього, натисни ⚙️ → <b>Duplicate</b>. Відкрий копію і перейменуй її на <b>«Сигналізація Прізвище»</b>.</p>
+    <p class="small">😕 Немає проєкту дзвінка? Створи нову схему і збери її за кроками 2–5 <a href="../lesson_7/practical.html#practical" target="_blank" rel="noopener">практичної уроку 7</a>, а потім повертайся сюди.</p>
+    <p class="expect">Відкрита схема дзвінка з новою назвою «Сигналізація Прізвище».</p>
+  </div></div>
+  <div class="step"><span class="sn">2</span><div>
+    <p><b>Перевір, що в схемі все є.</b> Це основа сигналізації:</p>
+    <ol class="sub">
+      <li>Світлодіод з резистором на піні <b>13</b>.</li>
+      <li>Пищалка: «+» на піні <b>8</b>.</li>
+      <li>Кнопка над жолобком, підключена до піна <b>2</b> і GND по діагоналі. Відтепер це кнопка <b>«Скинути»</b>.</li>
+      <li>Дріт від <b>GND</b> Arduino до лінії <b>−</b>.</li>
+    </ol>
+    <p class="expect">Усі чотири пункти на місці. Якщо хочеш, запусти симуляцію і перевір, що дзвінок ще працює.</p>
+  </div></div>
+  <div class="step"><span class="sn">3</span><div>
+    <p><b>Датчик руху.</b> У пошуку деталей введи <b>PIR</b> і постав <b>PIR Sensor</b> на вільне місце поруч із макетною платою, наприклад над нею, щоб «кулька» дивилася вгору на порожнє поле.</p>
+    <p>Наведи мишку на кожну ніжку датчика: Tinkercad підпише її назву. Не покладайся на порядок, читай підписи!</p>
+    <ol class="sub">
+      <li><b>Червоний дріт</b>: ніжка <b>Power</b> → пін <b>5V</b> на Arduino. Він унизу плати, у групі пінів <b>POWER</b>.</li>
+      <li><b>Чорний дріт</b>: ніжка <b>Ground</b> → лінія <b>−</b> на макетній платі.</li>
+      <li><b>Синій дріт</b>: ніжка <b>Signal</b> → пін <b>4</b> угорі Arduino.</li>
+    </ol>
+    <div class="callout">🧩 Чому датчику потрібен окремий дріт 5V, а кнопці ні? Кнопка просто замикає дроти, як вимикач. А в датчику всередині є своя маленька електроніка, яка «думає», і їй потрібне живлення.</div>
+    <p class="expect">Від датчика відходять три дроти: червоний до 5V, чорний до лінії −, синій до піна 4. Жоден кінець не «висить».</p>
+  </div></div>
+</section>
+
+<section class="card">
+  <h2>💻 Частина 2. Код: від дзвінка до сигналізації</h2>
+  <div class="step"><span class="sn">4</span><div>
+    <p>Відкрий <b>Code</b> (там має бути <b>Text</b>, як минулого разу). Видали все (<b>Ctrl + A</b>, <b>Delete</b>), встав <b>Код 1</b> і натисни <b>Start Simulation</b>. Увімкни звук 🔊.</p>
+    <div class="codehead">Код 1. Сигналізація без пам'яті (поки є рух — виє)</div>
+<pre><code><span class="k">const int</span> LED = <span class="n">13</span>;
+<span class="k">const int</span> BUZZER = <span class="n">8</span>;
+<span class="k">const int</span> PIR = <span class="n">4</span>;
+
+<span class="k">void</span> setup() {
+  pinMode(LED, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  pinMode(PIR, INPUT);              <span class="c">// датчик руху</span>
+}
+
+<span class="k">void</span> loop() {
+  <span class="k">if</span> (digitalRead(PIR) == HIGH) {   <span class="c">// датчик бачить рух</span>
+    digitalWrite(LED, HIGH);
+    tone(BUZZER, <span class="n">1000</span>);
+  } <span class="k">else</span> {                          <span class="c">// нікого немає</span>
+    digitalWrite(LED, LOW);
+    noTone(BUZZER);
+  }
+}</code></pre>
+    <p>Клацни на датчик → з'явиться зона і кулька. Перетягни кульку <b>в зону</b>, а потім <b>за межі зони</b>.</p>
+    <p class="expect">Кулька в зоні: світиться і пищить. Кулька поза зоною: усе вимикається.</p>
+    <div class="callout warn">🤔 <b>Подумай:</b> чим погана така сигналізація? Згадай злодія, який вибіг з квартири. Порівняй з лівою половиною <a href="#memory">симулятора вище</a>.</div>
+  </div></div>
+  <div class="step"><span class="sn">5</span><div>
+    <p>Зупини симуляцію. Заміни <b>весь</b> код на <b>Код 2</b> і запусти знову.</p>
+    <div class="codehead">Код 2. Справжня сигналізація з пам'яттю і кнопкою «Скинути»</div>
+<pre><code><span class="k">const int</span> LED = <span class="n">13</span>;
+<span class="k">const int</span> BUZZER = <span class="n">8</span>;
+<span class="k">const int</span> BUTTON = <span class="n">2</span>;
+<span class="k">const int</span> PIR = <span class="n">4</span>;
+
+<span class="k">bool</span> alarm = <span class="k">false</span>;             <span class="c">// пам'ять: чи була тривога</span>
+
+<span class="k">void</span> setup() {
+  pinMode(LED, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  pinMode(BUTTON, INPUT_PULLUP);
+  pinMode(PIR, INPUT);
+}
+
+<span class="k">void</span> loop() {
+  <span class="k">if</span> (digitalRead(PIR) == HIGH) {    <span class="c">// помітили рух</span>
+    alarm = <span class="k">true</span>;                     <span class="c">// запам'ятати тривогу</span>
+  }
+  <span class="k">if</span> (digitalRead(BUTTON) == LOW) {  <span class="c">// натиснули «Скинути»</span>
+    alarm = <span class="k">false</span>;                    <span class="c">// забути тривогу</span>
+  }
+
+  <span class="k">if</span> (alarm == <span class="k">true</span>) {              <span class="c">// сирена: два тони по черзі</span>
+    digitalWrite(LED, HIGH);
+    tone(BUZZER, <span class="n">1000</span>);
+    delay(<span class="n">200</span>);
+    digitalWrite(LED, LOW);
+    tone(BUZZER, <span class="n">600</span>);
+    delay(<span class="n">200</span>);
+  } <span class="k">else</span> {                           <span class="c">// охорона, тиша</span>
+    digitalWrite(LED, LOW);
+    noTone(BUZZER);
+  }
+}</code></pre>
+    <p class="expect">Кулька в зоні: блимання і сирена «ві-у-ві-у». Кулька поза зоною: сирена <b>не замовкає</b>. Тиша настає лише після натискання кнопки.</p>
+  </div></div>
+  <div class="step"><span class="sn">6</span><div>
+    <p><b>Випробування сигналізації.</b> Пройди всі чотири ситуації по черзі. Кожна має спрацювати саме так:</p>
+    <div class="scroll"><table>
+      <tr><th>Що робиш</th><th>Що має бути</th></tr>
+      <tr><td>1. Запустив симуляцію, кулька поза зоною</td><td>🛡️ Тиша, світлодіод не світиться</td></tr>
+      <tr><td>2. Завів кульку в зону</td><td>🚨 Сирена і блимання</td></tr>
+      <tr><td>3. Вивів кульку з зони</td><td>🚨 Сирена <b>досі</b> виє</td></tr>
+      <tr><td>4. Натиснув кнопку «Скинути»</td><td>🛡️ Тиша. Сигналізація знову чекає</td></tr>
+    </table></div>
+    <p class="small">💡 Спробуй натиснути «Скинути», коли кулька ще в зоні. Тривога одразу повернеться, бо датчик знову бачить рух і записує <code>alarm = true</code>. Для сигналізації це правильно: поки «злодій» у кімнаті, вимкнути її не можна.</p>
+    <p class="expect">Усі 4 ситуації працюють як у таблиці.</p>
+  </div></div>
+  <div class="step"><span class="sn">7</span><div>
+    <p><b>Своя сирена.</b> Зміни числа в <code>tone</code> і <code>delay</code>, щоб сирена звучала по-своєму. Ідеї:</p>
+    <ol class="sub">
+      <li>Поліцейська: <code>1200</code> і <code>800</code>, паузи по <code>300</code>.</li>
+      <li>Тривожна й швидка: <code>2000</code> і <code>1500</code>, паузи по <code>100</code>.</li>
+    </ol>
+    <p class="expect">Ти можеш показати, яке число змінює висоту звуку, а яке — швидкість «ві-у».</p>
+  </div></div>
+  <div class="step"><span class="sn">8</span><div>
+    <p><b>Звір свою схему зі зразком:</b></p>
+    <ol class="sub">
+      <li>Світлодіод: пін <b>13</b> → резистор 220 Ω → анод; катод → лінія <b>−</b>.</li>
+      <li>Piezo: «+» → пін <b>8</b>, «−» → лінія <b>−</b>.</li>
+      <li>Кнопка над жолобком: пін <b>2</b> і лінія <b>−</b> по діагоналі.</li>
+      <li>PIR: Power → <b>5V</b>, Signal → пін <b>4</b>, Ground → лінія <b>−</b>.</li>
+      <li><b>GND</b> Arduino → лінія <b>−</b>.</li>
+    </ol>
+    <p class="expect">Усі пункти збігаються, сигналізація проходить усі 4 випробування з кроку 6.</p>
+  </div></div>
+  <div class="step"><span class="sn">9</span><div>
+    <p>Покажи вчителю запущену симуляцію: заведи «злодія» в зону, виведи його, покажи, що сирена ще виє, і скинь тривогу кнопкою.</p>
+  </div></div>
+</section>
+
+<section class="card">
+  <h2>⭐ Бонус</h2>
+  <div class="step"><span class="sn">Б1</span><div>
+    <p><b>Індикатор «Охорона працює».</b> Постав <b>зелений</b> світлодіод (як у бонусі минулого уроку: катод <b>e11</b>, анод <b>e12</b>, резистор <b>c12 → c16</b>, дріт від піна <b>12</b> → <b>e16</b>, <b>a11</b> → лінія −). Нехай зелений горить, поки все спокійно, і гасне під час тривоги.</p>
+    <p class="small">Підказка: <code>const int GREEN = 12;</code>, <code>pinMode(GREEN, OUTPUT);</code>. У гілці <code>if (alarm == true)</code> вимикай зелений, а в <code>else</code> вмикай.</p>
+  </div></div>
+  <div class="step"><span class="sn">Б2</span><div>
+    <p><b>Журнал подій.</b> Справжні сигналізації записують, коли була тривога. Зроби так, щоб у вікні <b>Serial Monitor</b> (внизу вікна коду) один раз з'являвся напис <b>«ТРИВОГА! Виявлено рух»</b>, коли тривога вмикається.</p>
+    <p class="small">Підказка: у <code>setup()</code> додай <code>Serial.begin(9600);</code>. Щоб напис не повторювався тисячу разів, друкуй його лише тоді, коли рух є, а тривоги <b>ще не було</b>: <code>if (digitalRead(PIR) == HIGH && alarm == false) { Serial.println("ТРИВОГА! Виявлено рух"); }</code>. Цей рядок постав <b>перед</b> тим <code>if</code>, де пишемо <code>alarm = true</code>.</p>
+  </div></div>
+</section>
+
+<section class="card check">
+  <h2>✅ Перевір себе</h2>
+  <label><input type="checkbox"><span>Я можу пояснити, як датчик PIR помічає людину.</span></label>
+  <label><input type="checkbox"><span>Я знаю, що датчик дає <code>HIGH</code>, коли є рух, а кнопка дає <code>LOW</code>, коли її натиснули.</span></label>
+  <label><input type="checkbox"><span>Я розумію, навіщо змінна <code>alarm</code> і чому вона «пам'ятає» тривогу.</span></label>
+  <label><input type="checkbox"><span>Я відрізняю <code>alarm = true</code> (записати) від <code>alarm == true</code> (перевірити).</span></label>
+  <label><input type="checkbox"><span>Моя сигналізація проходить усі 4 випробування.</span></label>
+</section>
+
+</div>
+
+<script>
+/* ---------- тема ---------- */
+(function(){
+  var root=document.documentElement, KEY='cs9-theme';
+  function apply(t){root.setAttribute('data-theme',t)}
+  var saved=null; try{saved=localStorage.getItem(KEY)}catch(e){}
+  apply(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'));
+  document.getElementById('themeBtn').onclick=function(){
+    var t=root.getAttribute('data-theme')==='dark'?'light':'dark'; apply(t);
+    try{localStorage.setItem(KEY,t)}catch(e){}
+  };
+})();
+
+/* ---------- кнопки «Копіювати» ---------- */
+(function(){
+  document.querySelectorAll('pre').forEach(function(pre){
+    var b=document.createElement('button'); b.className='copy'; b.textContent='Копіювати';
+    b.onclick=function(){
+      var txt=pre.querySelector('code').innerText;
+      var done=function(){b.textContent='✓ Скопійовано';setTimeout(function(){b.textContent='Копіювати'},1500)};
+      if(navigator.clipboard){navigator.clipboard.writeText(txt).then(done,function(){fb(txt);done()})}else{fb(txt);done()}
+    };
+    pre.appendChild(b);
+  });
+  function fb(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+})();
+
+/* ---------- симулятор: без пам'яті vs з пам'яттю ---------- */
+(function(){
+  var move=false, reset=false, alarm=false, wasMoved=false;
+  var bMove=document.getElementById('simMove'), bReset=document.getElementById('simReset');
+  function $(id){return document.getElementById(id)}
+  function render(){
+    if(move) { alarm=true; wasMoved=true; }
+    if(reset) alarm=false;
+    var on1=move, on2=alarm;
+    $('box1').classList.toggle('alarm',on1); $('box2').classList.toggle('alarm',on2);
+    $('snd1').textContent=on1?'🔊':'🔇'; $('snd2').textContent=on2?'🔊':'🔇';
+    var v=$('var2'); v.textContent='alarm = '+alarm; v.classList.toggle('t',alarm);
+    bMove.textContent=move?'🏃 Вивести людину з кімнати':'🚶 Впустити людину в кімнату';
+    bMove.classList.toggle('active',move);
+    var t1,t2;
+    if(move && reset){ t1='Людина в кімнаті: датчик бачить рух → сирена.'; t2='Ти тримаєш «Скинути», тому зараз тихо. Але людина ще тут: відпустиш кнопку, і датчик знову запише alarm = true.'; }
+    else if(move){ t1='Датчик бачить рух → <b>HIGH</b> → сирена.'; t2='Датчик бачить рух → записали <b>alarm = true</b> → сирена.'; }
+    else if(reset){ t1='Нікого немає, кнопка цю сигналізацію не цікавить.'; t2='Натиснуто «Скинути» → <b>alarm = false</b> → тиша. Охорона знову чекає.'; }
+    else if(alarm){ t1='Людина пішла → датчик дає <b>LOW</b> → тиша. <b>Злодій утік непоміченим!</b> 😱'; t2='Людина пішла, але ніхто не змінив змінну: alarm досі <b>true</b> → сирена виє далі. Натисни «Скинути».'; }
+    else { t1=wasMoved?'Тихо. Ця сигналізація вже «забула» про людину.':'Тихо, нікого немає.'; t2='Тихо. alarm = false, сигналізація на охороні.'; }
+    $('txt1').innerHTML=t1; $('txt2').innerHTML=t2;
+  }
+  bMove.addEventListener('click',function(){move=!move;render()});
+  function setReset(v){ if(reset===v) return; reset=v; bReset.classList.toggle('ghost',v); render(); }
+  bReset.addEventListener('pointerdown',function(e){e.preventDefault();setReset(true)});
+  bReset.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();setReset(true)}});
+  bReset.addEventListener('keyup',function(e){if(e.key===' '||e.key==='Enter')setReset(false)});
+  window.addEventListener('pointerup',function(){setReset(false)});
+  window.addEventListener('pointercancel',function(){setReset(false)});
+  window.addEventListener('blur',function(){setReset(false)});
+  render();
+})();
+
+/* ---------- вікторина «що буде?» ---------- */
+(function(){
+  var Q=[
+    ['Перед датчиком PIR пройшла людина. Що дає <code>digitalRead(4)</code>?',['HIGH','LOW'],0,'Датчик PIR видає HIGH, коли бачить рух. Не плутай з кнопкою на INPUT_PULLUP: вона дає LOW при натисканні.'],
+    ['Змінна <code>alarm</code> стала <code>true</code>. Потім людина вийшла з кімнати. Чому тепер дорівнює <code>alarm</code>?',['true','false'],0,'Як і раніше, true. У програмі немає рядка, який скидав би її, коли людина йде. Змінити її може тільки кнопка «Скинути».'],
+    ['Який рядок <b>записує</b> в змінну значення?',['alarm = true;','alarm == true'],0,'Один знак = записує («приклеїти стікер»). Два знаки == лише перевіряють («подивитися на холодильник»).'],
+    ['Чому <code>bool alarm = false;</code> пишемо над <code>setup()</code>, а не всередині <code>loop()</code>?',['Щоб змінна не скидалася при кожному повторі loop','Щоб програма працювала швидше'],0,'Усередині loop() змінна створювалася б заново (false) на кожному колі, тобто тисячі разів на секунду, і пам\'ять зникла б.'],
+    ['Датчику PIR потрібен дріт до 5V, а кнопці ні. Чому?',['У датчику є своя електроніка, якій потрібне живлення','Щоб датчик пищав голосніше'],0,'Кнопка — просто вимикач, який замикає дроти. Датчик сам аналізує тепло, і для цього йому потрібна енергія.']
+  ];
+  var box=document.getElementById('quiz');
+  Q.forEach(function(q,i){
+    var d=document.createElement('div'); d.className='qi';
+    var h='<span class="qt"><b>'+(i+1)+'.</b> '+q[0]+'</span>';
+    var ord=q[1].map(function(_,j){return j}); if(Math.random()<0.5) ord.reverse();
+    ord.forEach(function(j){ h+='<button class="btn ghost sm" data-a="'+j+'"></button>' });
+    h+='<div class="fb"></div>'; d.innerHTML=h;
+    d.querySelectorAll('button').forEach(function(b){
+      b.textContent=q[1][+b.getAttribute('data-a')];
+      b.onclick=function(){
+        var ok=+b.getAttribute('data-a')===q[2];
+        d.classList.add('done'); d.classList.toggle('good',ok); d.classList.toggle('badans',!ok);
+        d.querySelector('.fb').textContent=(ok?'✅ Правильно! ':'❌ Не зовсім. ')+q[3];
+      };
+    });
+    box.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
