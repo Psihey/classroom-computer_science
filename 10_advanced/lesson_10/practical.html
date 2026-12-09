@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 10: Перевірка знань — Python (10 клас)</title>
+<style>
+:root{
+  --bg1:#2a0f5c; --bg2:#0f0828; --card:rgba(255,255,255,.07); --card2:rgba(255,255,255,.12);
+  --text:#ffffff; --muted:#c7bfe6; --line:rgba(255,255,255,.18);
+  --accent:#00e5ff; --pink:#ff3d8b; --gold:#ffd23f; --ok:#2ee59d; --bad:#ff4d6d; --warn:#ffb020;
+  --a:#e21b3c; --b:#1368ce; --c:#d89e00; --d:#26890c;
+  --code-bg:#0b0820; --code-text:#f1edff; --kw:#5cd6ff; --str:#9cff8f; --num:#ffd23f;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font:19px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;
+  background:radial-gradient(1200px 700px at 15% -10%,#6a1bb5 0%,transparent 60%),radial-gradient(900px 600px at 110% 20%,#0a6ea8 0%,transparent 55%),radial-gradient(800px 600px at 50% 120%,#b8125f 0%,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:radial-gradient(#fff 1px,transparent 1.5px);background-size:28px 28px}
+.wrap{position:relative;max-width:1200px;margin:0 auto;padding:16px 16px 80px}
+header{padding:20px 0 0;text-align:center}
+.kicker{display:inline-block;font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#1a0b3d;background:var(--gold);padding:4px 14px;border-radius:999px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.1;margin:12px 0 8px;font-weight:900;background:linear-gradient(90deg,var(--gold),var(--pink) 50%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:26px;margin:0 0 14px;font-weight:800}
+.lead{font-size:18px;color:var(--muted);margin:0 auto 6px;max-width:820px}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;background:rgba(255,255,255,.12);padding:1px 6px;border-radius:6px;font-size:.9em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px;margin:20px 0;backdrop-filter:blur(8px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--pink),#ff7a3d);color:#fff;padding:14px 26px;border-radius:14px;font-weight:800;border:0;cursor:pointer;font-size:20px;font-family:inherit;box-shadow:0 6px 0 #a3134f,0 10px 24px rgba(255,61,139,.35);transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #a3134f}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:rgba(255,255,255,.08);color:#fff;border:2px solid var(--line);box-shadow:none}
+.btn.ok{background:linear-gradient(135deg,#19c37d,#0fa3b1);box-shadow:0 6px 0 #0b7a6b,0 10px 24px rgba(46,229,157,.3)}
+.btn.sm{padding:9px 16px;font-size:16px}
+.small{font-size:15px;color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+input[type=number],input[type=text]{font:inherit;font-size:24px;font-weight:700;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:rgba(0,0,0,.25);color:#fff}
+input::placeholder{color:#a99fd0;font-weight:400}
+input[type=number]{width:110px;text-align:center}
+input:focus{outline:3px solid var(--accent);border-color:transparent}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--muted);font-weight:700}
+.check{display:flex;gap:8px;align-items:center;font-size:17px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--pink)}
+
+/* Рандомайзер */
+.rand{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:28px;align-items:center}
+@media(max-width:760px){.rand{grid-template-columns:1fr}}
+.slot{position:relative;border-radius:28px;padding:18px;background:linear-gradient(135deg,var(--gold),var(--pink),var(--accent));box-shadow:0 0 60px rgba(255,61,139,.45)}
+.slot::before{content:"";position:absolute;inset:6px;border-radius:22px;background:#140a33}
+.bignum{position:relative;font-size:clamp(110px,18vw,210px);font-weight:900;line-height:1;text-align:center;color:#fff;font-variant-numeric:tabular-nums;padding:14px 0;text-shadow:0 0 30px var(--accent),0 0 60px var(--pink)}
+.bignum.spin{color:var(--gold);text-shadow:none;filter:blur(1px)}
+.bignum.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+.called{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.called span{background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:2px 12px;font-weight:800;font-size:16px}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:22px}
+.rules div{border-radius:16px;padding:12px 16px;font-size:16px;color:#fff;font-weight:600}
+.rules div:nth-child(1){background:linear-gradient(135deg,#7b2ff7,#4b1fb3)}
+.rules div:nth-child(2){background:linear-gradient(135deg,#1368ce,#0a8fd8)}
+.rules div:nth-child(3){background:linear-gradient(135deg,#26890c,#1fb26b)}
+.rules div:nth-child(4){background:linear-gradient(135deg,#d89e00,#ff7a3d)}
+.rules div:nth-child(6){background:linear-gradient(135deg,#0fa3b1,#2ee59d)}
+.rules div:nth-child(5){background:linear-gradient(135deg,#e21b3c,#ff3d8b)}
+.rules b{display:block;font-size:22px;font-weight:900}
+
+/* Гра */
+.hud{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chip{background:rgba(0,0,0,.3);border:2px solid var(--line);border-radius:999px;padding:6px 18px;font-weight:900;font-size:20px}
+.chip.who{background:var(--gold);color:#1a0b3d;border-color:var(--gold)}
+.chip.score{background:linear-gradient(135deg,#19c37d,#0fa3b1);border-color:transparent}
+.chip.score.bump{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.chip.time{font-variant-numeric:tabular-nums}
+.chip.time.over{background:var(--bad);border-color:var(--bad);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.6}}
+.tbar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:16px}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--ok),var(--gold),var(--pink));transition:width .25s linear}
+.dots{display:flex;gap:8px}
+.dots i{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.18);display:block}
+.dots i.cur{background:#fff;box-shadow:0 0 12px #fff}
+.dots i.good{background:var(--ok)}
+.dots i.half{background:var(--warn)}
+.dots i.bad{background:var(--bad)}
+.stepname{display:inline-block;font-size:15px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:5px 14px;border-radius:999px;color:#fff}
+.st-warm{background:#0fa3b1}.st-dict{background:#c2185b}.st-terms{background:#7b2ff7}.st-translate{background:#1368ce}.st-predict{background:#26890c}.st-bug{background:#e21b3c}.st-build{background:#d89e00}
+.prompt{font-size:clamp(26px,3.2vw,36px);font-weight:800;line-height:1.25;margin:12px 0 18px}
+.prompt .small{display:block;font-size:17px;font-weight:600;margin-top:4px}
+pre{background:var(--code-bg);color:var(--code-text);border-radius:16px;padding:16px 20px;overflow-x:auto;font:clamp(20px,2.4vw,27px)/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;margin:10px 0 18px;white-space:pre-wrap;border:2px solid rgba(92,214,255,.35)}
+.k{color:var(--kw);font-weight:700}.s{color:var(--str)}.n{color:var(--num)}
+.opts.tf .opt{min-height:130px;justify-content:center;font-size:clamp(34px,4vw,48px);font-weight:900}
+.opts.tf .opt:nth-child(1){background:var(--d)}.opts.tf .opt:nth-child(2){background:var(--a)}
+.opts.tf .opt b{display:none}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.opts{grid-template-columns:1fr}}
+.opt{text-align:left;font:inherit;font-weight:700;font-size:clamp(20px,2.3vw,26px);padding:18px 20px;border-radius:16px;border:0;color:#fff;cursor:pointer;min-height:84px;display:flex;gap:16px;align-items:center;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .1s,opacity .25s,filter .25s}
+.opt:nth-child(1){background:var(--a)}.opt:nth-child(2){background:var(--b)}.opt:nth-child(3){background:var(--c)}.opt:nth-child(4){background:var(--d)}
+.opt b{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:22px}
+.opt.code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:clamp(16px,1.8vw,20px);font-weight:600}
+.opt.code .k,.opt.code .s,.opt.code .n{color:#fff}
+.opt.code .k{text-decoration:underline;text-decoration-color:rgba(255,255,255,.4)}
+.opt:hover:not(:disabled){transform:translateY(-3px)}
+.opt:disabled{cursor:default}
+.opt.dim{opacity:.25;filter:grayscale(.7)}
+.opt.right{outline:5px solid #fff;box-shadow:0 0 30px rgba(255,255,255,.6);transform:scale(1.02)}
+.opt.right b::after{content:"✓"}
+.opt.right b span,.opt.wrong b span{display:none}
+.opt.wrong{opacity:.55}
+.opt.wrong b::after{content:"✗"}
+.opt.gone{visibility:hidden}
+.tokens{display:flex;flex-wrap:wrap;gap:12px;background:var(--code-bg);border-radius:16px;padding:20px;margin:10px 0 18px;border:2px solid rgba(92,214,255,.35)}
+.tok{font:clamp(20px,2.4vw,27px)/1.3 ui-monospace,"Cascadia Code",Consolas,monospace;padding:12px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:var(--code-text);cursor:pointer;transition:transform .1s}
+.tok:hover:not(:disabled){border-color:var(--gold);transform:translateY(-2px)}
+.tok:disabled{cursor:default}
+.tok.right{background:var(--ok);border-color:#fff;color:#0b2e20}
+.tok.right .k,.tok.right .s,.tok.right .n{color:#0b2e20}
+.tok.wrong{background:var(--bad);border-color:var(--bad);color:#fff;animation:shake .35s}
+.tok.wrong .k,.tok.wrong .s,.tok.wrong .n{color:#fff}
+.build-line{min-height:84px;border:3px dashed rgba(255,255,255,.35);border-radius:16px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 16px;background:var(--code-bg)}
+.build-line.ok{border-color:var(--ok);border-style:solid;box-shadow:0 0 24px rgba(46,229,157,.4)}
+.build-line.bad{border-color:var(--bad);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pool{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.pool .tok{background:linear-gradient(135deg,#7b2ff7,#1368ce);border-color:transparent;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.pgrid{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;margin-bottom:16px}
+.pgrid pre{margin:0}
+@media(max-width:760px){.pgrid{grid-template-columns:1fr}}
+.mini{border-collapse:separate;border-spacing:0;font-size:19px;margin:0;background:rgba(0,0,0,.3);border-radius:14px;overflow:hidden}
+.mini th,.mini td{padding:5px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.mini th{background:#26890c;color:#fff;font-family:ui-monospace,Consolas,monospace}
+.mini tr:first-child th{background:#1d6b09}
+.feedback{border-radius:16px;padding:14px 20px;margin:18px 0 0;font-size:21px;font-weight:600}
+.feedback.ok{background:rgba(46,229,157,.18);border:2px solid var(--ok)}
+.feedback.bad{background:rgba(255,77,109,.18);border:2px solid var(--bad)}
+.feedback.hint{background:rgba(255,210,63,.16);border:2px dashed var(--gold);margin:18px 0 0}
+.feedback.warn{background:rgba(255,176,32,.18);border:2px solid var(--warn)}
+.teacher{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.score-big{font-size:clamp(100px,16vw,180px);font-weight:900;line-height:1;text-align:center;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,210,63,.5))}
+.breakdown,.journal{width:100%;border-collapse:collapse;font-size:18px;margin:14px 0}
+.breakdown td,.breakdown th,.journal td,.journal th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left}
+.breakdown th,.journal th{color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+.journal button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:20px}
+.hidden{display:none!important}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+/* --- Урок 11 --- */
+.lvl{display:inline-block;font-size:15px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:5px 14px;border-radius:999px;color:#fff;margin-left:8px}
+.lv-easy{background:#26890c}.lv-mid{background:#d89e00}.lv-hard{background:#e21b3c}
+.qnum{display:inline-block;font-size:15px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:5px 14px;border-radius:999px;background:#7b2ff7;color:#fff}
+.dots{flex-wrap:wrap}
+.dots i{width:30px;height:30px;font-style:normal;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff}
+.dots i.ans{background:#5b6cff}
+.dots i.cur{background:#fff;color:#1a0b3d}
+.opt.sel{outline:5px solid #fff;box-shadow:0 0 30px rgba(255,255,255,.6);transform:scale(1.02)}
+.opt.sel b span{display:none}.opt.sel b::after{content:"✓"}
+.opts.has-sel .opt:not(.sel){opacity:.55}
+.tokens .tok.sel{background:var(--gold);color:#1a0b3d;border-color:#fff}
+.tokens .tok.sel .k,.tokens .tok.sel .s,.tokens .tok.sel .n{color:#1a0b3d}
+.grade{font-size:clamp(120px,20vw,220px);font-weight:900;line-height:1;text-align:center;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,210,63,.5))}
+.gradelbl{text-align:center;font-size:22px;font-weight:800;margin:4px 0 2px}
+.lvlsum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+@media(max-width:760px){.lvlsum{grid-template-columns:1fr}}
+.lvlsum div{border-radius:16px;padding:12px 16px;font-weight:700;text-align:center}
+.lvlsum b{display:block;font-size:30px}
+.review td{vertical-align:top}
+.review .code{font-family:ui-monospace,Consolas,monospace;font-size:15px}
+.ok-t{color:var(--ok);font-weight:900}.bad-t{color:var(--bad);font-weight:900}
+.scale{width:100%;border-collapse:collapse;font-size:16px;margin-top:10px}
+.scale td,.scale th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+.scale th{color:var(--muted);font-size:13px}
+.c{color:#8d86b3;font-style:italic}
+.opt.code .c{color:#fff}
+</style>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+
+<header>
+  <div class="kicker">10 клас • Урок 10 • Перевірка знань</div>
+  <h1>Тест: Python — списки, функції, помилки, типи</h1>
+  <p class="lead">Усе, що ми вчили на уроках 6–9: «Детектор знижок», списки та індекси, <code>min()</code>, <code>len()</code>, <code>round()</code>, <code>if</code>/<code>else</code>, правила синтаксису, помилки в Thonny, типи <code>int</code>, <code>float</code>, <code>str</code>, <code>bool</code>, <code>list</code>. Працюєш сам, за своїм компʼютером.</p>
+</header>
+
+<!-- Старт -->
+<section class="card" id="startCard">
+  <h2>Перед початком</h2>
+  <div class="row">
+    <label class="f">Прізвище та імʼя<input type="text" id="sName" placeholder="Наприклад: Петренко Оля" style="width:340px"></label>
+    <label class="f">Клас<input type="text" id="sClass" placeholder="10-А" style="width:120px"></label>
+  </div>
+  <div class="rules">
+    <div><b>18 питань</b>перші 8 легкі, далі складніші. Питання випадкові, у сусіда будуть інші</div>
+    <div><b>35 хвилин</b>коли час вийде, тест завершиться сам. Без відповіді = 0</div>
+    <div><b>5 замін</b>кнопка «Інше питання» міняє питання на інше того ж рівня</div>
+    <div><b>Бали</b>кожне питання — 1 бал. Разом 18 балів</div>
+    <div><b>Оцінка</b>за 12-бальною шкалою, таблиця балів буде в кінці</div>
+    <div><b>Можна пропускати</b>і повертатися до питань без відповіді (номери вгорі)</div>
+  </div>
+  <p class="small" style="margin-top:16px">Відповідь можна змінити, поки не натиснеш «Перевірити». Одразу побачиш, чи правильно, і пояснення. Змінити відповідь після перевірки вже не можна.</p>
+  <div class="row" style="margin-top:10px">
+    <button class="btn ok" id="sStart">Почати тест →</button>
+    <span class="small" id="sErr" style="color:var(--bad)"></span>
+  </div>
+</section>
+
+<!-- Тест -->
+<section class="card hidden" id="gameCard">
+  <div class="hud">
+    <span class="chip who" id="hWho">—</span>
+    <span class="chip time" id="hTime">35:00</span>
+    <span class="chip score" id="hDone">0 / 18</span>
+    <span class="sp"></span>
+    <button class="btn ghost sm" id="hSwap">Інше питання (5)</button>
+    <button class="btn ghost sm" id="hStop">Завершити тест</button>
+  </div>
+  <div class="dots" id="hDots" style="margin-bottom:12px"></div>
+  <div class="tbar"><i id="hBar"></i></div>
+  <div id="stage"></div>
+</section>
+
+<!-- Результат -->
+<section class="card hidden" id="resCard">
+  <h2 id="resTitle">Результат</h2>
+  <div class="grade" id="resGrade">0</div>
+  <div class="gradelbl" id="resLbl"></div>
+  <p class="small" style="text-align:center;margin-top:0"><span id="resPts"></span> • час <span id="resTime"></span></p>
+  <p style="text-align:center;margin:6px 0 0"><span class="chip" id="resAttempt" style="font-size:17px"></span></p>
+  <div class="lvlsum" id="resLvl"></div>
+  <p class="small" style="text-align:center">Покажи цей екран учителю.</p>
+  <h2 style="margin-top:20px">Розбір відповідей</h2>
+  <table class="breakdown review" id="resTable"></table>
+  <table class="scale" id="resScale"></table>
+  <h2 style="margin-top:24px">Спроби на цьому компʼютері</h2>
+  <table class="breakdown" id="logTable"></table>
+  <div class="row" style="margin-top:20px">
+    <span class="sp"></span>
+    <span id="pinBox" class="row hidden">
+      <input type="password" id="pinIn" inputmode="numeric" autocomplete="off" placeholder="PIN учителя" style="width:200px">
+      <button class="btn ok sm" id="pinOk">OK</button>
+      <span class="small" id="pinErr" style="color:var(--bad)"></span>
+    </span>
+    <button class="btn ghost sm" id="resNew" title="Тільки для вчителя">🔒 Новий учень</button>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function(){
+function $(id){return document.getElementById(id)}
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+var KW=/\b(if|else|elif|def|return|print|input|int|float|str|bool|list|type|min|max|sum|len|round|index|True|False)\b/g;
+// підсвітка Python: рядки в лапках, коментарі #, ключові слова, числа
+function hl(code){
+  return String(code).split(/('[^'\n]*'|"[^"\n]*"|#[^\n]*)/).map(function(part,i){
+    if(i%2) return part.charAt(0)==='#'?'<span class="c">'+esc(part)+'</span>':'<span class="s">'+esc(part)+'</span>';
+    return esc(part).replace(KW,'<span class="k">$1</span>').replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="n">$1</span>');
+  }).join('');
+}
+
+/* ---------- Банк питань (уроки 6–9) ----------
+   lvl: easy / mid / hard — лише для порядку і складності, бали однакові.
+   g: група (для заміни на схоже питання).
+   kind: tf (так/ні), mc (варіанти), bug (знайди помилку), build (збери рядок).
+   code: код, що показується над варіантами. oc: варіанти — це код. */
+var P5='prices = [1199, 1249, 1199, 1899, 1899]';
+var Q=[
+/* ===== ЛЕГКІ: так чи ні ===== */
+{id:'t1',lvl:'easy',g:'tf',kind:'tf',q:'У Python print і Print — це одне й те саме.',a:'Ні',e:'Регістр важливий. Print дасть NameError.'},
+{id:'t2',lvl:'easy',g:'tf',kind:'tf',q:'Нумерація елементів списку (індекси) починається з 0.',a:'Так',e:'prices[0] — перший елемент.'},
+{id:'t3',lvl:'easy',g:'tf',kind:'tf',q:'Функція input() завжди повертає текст (str), навіть якщо ввели цифри.',a:'Так',e:'Щоб рахувати, текст треба перетворити: int(input(...)).'},
+{id:'t4',lvl:'easy',g:'tf',kind:'tf',q:'Список у Python записують у квадратних дужках: [1, 2, 3]',a:'Так',e:'Квадратні дужки, елементи через кому.'},
+{id:'t5',lvl:'easy',g:'tf',kind:'tf',q:'Усе, що стоїть у рядку після знака #, Python не виконує.',a:'Так',e:'Це коментар.'},
+{id:'t6',lvl:'easy',g:'tf',kind:'tf',q:'Знаки = і == у Python означають одне й те саме.',a:'Ні',e:'= — присвоєння, == — порівняння.'},
+{id:'t8',lvl:'easy',g:'tf',kind:'tf',q:'Значення True і \'True\' мають однаковий тип.',a:'Ні',e:'True — bool, а \'True\' у лапках — str.'},
+{id:'t9',lvl:'easy',g:'tf',kind:'tf',q:'Змінну можна назвати 2price.',a:'Ні',e:'Імʼя змінної не може починатися з цифри.'},
+
+/* ===== ЛЕГКІ: який тип ===== */
+{id:'y1',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:'1499',a:'int',w:['float','str','bool'],e:'Ціле число без лапок і крапки — int.'},
+{id:'y2',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:"'1499'",a:'str',w:['int','float','list'],e:'У лапках — завжди текст, навіть якщо там цифри.'},
+{id:'y3',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:'4.7',a:'float',w:['int','str','bool'],e:'Число з дробовою частиною — float.'},
+{id:'y4',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:'True',a:'bool',w:['str','int','list'],e:'True і False — тип bool.'},
+{id:'y5',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:"['чорний', 'білий']",a:'list',w:['str','bool','float'],e:'Квадратні дужки, елементи через кому — list.'},
+{id:'y6',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:"'True'",a:'str',w:['bool','int','list'],e:'У лапках — текст.'},
+{id:'y7',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:'0',a:'int',w:['bool','float','str'],e:'0 — ціле число.'},
+{id:'y8',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:'[3]',a:'list',w:['int','str','float'],e:'Навіть один елемент у квадратних дужках — це список.'},
+{id:'y9',lvl:'easy',g:'type',kind:'mc',q:'Який тип має значення?',code:'3.0',a:'float',w:['int','str','bool'],e:'Є крапка — значить float, хоч дробова частина і нуль.'},
+
+/* ===== ЛЕГКІ: функції та Thonny ===== */
+{id:'f1',lvl:'easy',g:'term',kind:'mc',q:'Яка функція повертає найменше число зі списку?',a:'min()',w:['max()','round()','len()'],oc:true,e:'min() — мінімум, max() — максимум.'},
+{id:'f2',lvl:'easy',g:'term',kind:'mc',q:'Яка функція показує тип значення?',a:'type()',w:['int()','print()','str()'],oc:true,e:'type(1499) → <class \'int\'>'},
+{id:'f3',lvl:'easy',g:'term',kind:'mc',q:'Яка функція рахує кількість елементів у списку?',a:'len()',w:['sum()','count()','max()'],oc:true,e:'len([10, 20, 30]) → 3'},
+{id:'f4',lvl:'easy',g:'term',kind:'mc',q:'Яка функція перетворює текст \'16\' на число 16?',a:'int()',w:['str()','type()','round()'],oc:true,e:'int(\'16\') → 16'},
+{id:'f5',lvl:'easy',g:'term',kind:'mc',q:'Яка клавіша запускає програму в Thonny?',a:'F5',w:['F7','Ctrl + S','Ctrl + 3'],e:'F5 — запуск. Ctrl + 3 — закоментувати рядок.'},
+{id:'f6',lvl:'easy',g:'term',kind:'mc',q:'Як отримати ПЕРШИЙ елемент списку prices?',a:'prices[0]',w:['prices[1]','prices[-1]','prices(0)'],oc:true,e:'Індекси починаються з 0.'},
+{id:'f7',lvl:'easy',g:'term',kind:'mc',q:'Як отримати ОСТАННІЙ елемент списку prices?',a:'prices[-1]',w:['prices[0]','prices[last]','prices(-1)'],oc:true,e:'Індекс -1 — останній елемент.'},
+{id:'f8',lvl:'easy',g:'term',kind:'mc',q:'Яка функція округлює число до цілого?',a:'round()',w:['int()','min()','sum()'],oc:true,e:'round(21.05) → 21'},
+{id:'f9',lvl:'easy',g:'term',kind:'mc',q:'Де в Thonny можна прочитати пояснення помилки простішими словами?',a:'View → Assistant',w:['View → Variables','File → Save','Run → Stop'],e:'Assistant пояснює помилку. Variables показує змінні.'},
+
+/* ===== СЕРЕДНІ: що виведе програма ===== */
+{id:'p1',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:"print('3' * 4)",a:'3333',w:['12','TypeError','34'],e:'Текст × число — повторення рядка.'},
+{id:'p2',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:'print(10 / 2)',a:'5.0',w:['5','10/2','TypeError'],e:'Ділення / завжди дає float.'},
+{id:'p3',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:P5+'\nprint(min(prices))',a:'1199',w:['1899','1249','0'],e:'Найменше число в списку — 1199.'},
+{id:'p4',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:P5+'\nprint(prices[-1])',a:'1899',w:['1199','1249','IndexError'],e:'[-1] — останній елемент.'},
+{id:'p5',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:'print(len([10, 20, 30]) * 2)',a:'6',w:['120','60','[10, 20, 30, 10, 20, 30]'],e:'len дає 3, потім 3 * 2 = 6.'},
+{id:'p6',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:'print(3 + 4.0)',a:'7.0',w:['7','34.0','TypeError'],e:'int + float → float.'},
+{id:'p7',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:"print('3' + '4')",a:'34',w:['7','7.0','TypeError'],e:'Два тексти склеюються.'},
+{id:'p8',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:P5+'\nprint(prices.index(1249))',a:'1',w:['2','0','1249'],e:'1249 стоїть на місці з індексом 1.'},
+{id:'p9',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:"print(type(1499 * 2))",a:"<class 'int'>",w:["<class 'float'>","<class 'str'>",'2998'],e:'int × int → int.'},
+{id:'p10',lvl:'mid',g:'pred',kind:'mc',q:'Що виведе програма?',code:"print('=' * 5)",a:'=====',w:['5','=5','TypeError'],e:'Рядок \'=\' повторюється 5 разів.'},
+
+/* ===== СЕРЕДНІ: яка помилка (з підказками у варіантах) ===== */
+{id:'r1',lvl:'mid',g:'err',kind:'mc',q:'Яку помилку покаже Thonny?',code:"print('16' + 1)",a:'TypeError — змішали текст і число',w:['NameError — невідоме імʼя','IndexError — немає такого індексу','ZeroDivisionError — ділення на нуль'],e:'Текст \'16\' не можна скласти з числом 1.'},
+{id:'r3',lvl:'mid',g:'err',kind:'mc',q:'Яку помилку покаже Thonny?',code:"Print('Привіт')",a:'NameError — невідоме імʼя',w:['TypeError — змішали текст і число','IndexError — немає такого індексу','ZeroDivisionError — ділення на нуль'],e:'Python не знає імені Print — треба print з малої літери.'},
+{id:'r4',lvl:'mid',g:'err',kind:'mc',q:'Яку помилку покаже Thonny?',code:'prices = [10, 20, 30]\nprint(prices[7])',a:'IndexError — немає такого індексу',w:['TypeError — змішали текст і число','NameError — невідоме імʼя','ZeroDivisionError — ділення на нуль'],e:'У списку 3 елементи (індекси 0–2). Індексу 7 немає.'},
+{id:'r7',lvl:'mid',g:'err',kind:'mc',q:'Яку помилку покаже Thonny?',code:'print(1499 / 0)',a:'ZeroDivisionError — ділення на нуль',w:['TypeError — змішали текст і число','NameError — невідоме імʼя','IndexError — немає такого індексу'],e:'Ділити на нуль не можна.'},
+
+/* ===== СЕРЕДНІ: знайди помилку ===== */
+{id:'b3',lvl:'mid',g:'bug',kind:'bug',q:'Цей рядок «ламає» функцію min для решти програми. Що не так?',t:['min','=','min(prices)'],a:0,e:'Не можна називати змінну іменем функції. Краще min_price.'},
+{id:'b4',lvl:'mid',g:'bug',kind:'bug',q:'Де помилка в рядку?',t:['print(',"'Знижка:',",'Round(discount),',"'%')"],a:2,e:'Функція пишеться з малої літери: round.'},
+{id:'b5',lvl:'mid',g:'bug',kind:'bug',q:'Програма має порахувати вік у місяцях (age * 12). Яка частина зробить неправильний результат?',t:['age =',"input('Вік: ')",'\nmonths =','age * 12'],a:1,e:'input повертає текст. Треба int(input(\'Вік: \')), інакше текст просто повториться 12 разів.'},
+{id:'b6',lvl:'mid',g:'bug',kind:'bug',q:'Де помилка в рядку?',t:['if','sale_price','=','min_price:'],a:2,e:'Для порівняння потрібно ==, а не =.'},
+
+/* ===== ВАЖКІ: збери рядок ===== */
+{id:'h1',lvl:'hard',g:'build',kind:'build',q:'Збери рядок, який виводить середню ціну, округлену до цілого.',p:['print(','round(','sum(prices)','/','len(prices)','))']},
+{id:'h2',lvl:'hard',g:'build',kind:'build',q:'Збери рядок, який перевіряє, чи знижка справжня (акційна ціна менша за найменшу).',p:['if','sale_price','<','min(prices)',':']},
+{id:'h3',lvl:'hard',g:'build',kind:'build',q:'Збери рядок, який питає вік і одразу перетворює його на число.',p:['age','=','int(',"input('Вік: ')",')']},
+
+/* ===== ВАЖКІ: що виведе програма ===== */
+{id:'x2',lvl:'hard',g:'hpred',kind:'mc',q:'Що виведе програма?',code:'prices = [100, 200, 350]\nprint(round(sum(prices) / len(prices)))',a:'217',w:['216','650','216.67'],e:'650 / 3 = 216,67 → round → 217.'},
+{id:'x3',lvl:'hard',g:'hpred',kind:'mc',q:'Користувач ввів 16. Що виведе програма?',code:"age = input('Вік: ')\nprint(age * 2)",a:'1616',w:['32','TypeError','16 16'],e:'age — текст \'16\'. Текст × 2 — повтор: 1616.'},
+{id:'x4',lvl:'hard',g:'hpred',kind:'mc',q:'Що виведе програма?',code:"prices = [1299, 1299, 1349, 1299, 1299]\nsale_price = 999\nif sale_price < min(prices):\n    print('Справжня')\nelse:\n    print('Фальшива')",a:'Справжня',w:['Фальшива','Справжня Фальшива','SyntaxError'],e:'999 < 1299, тому виконується гілка if.'},
+{id:'x5',lvl:'hard',g:'hpred',kind:'mc',q:'Що виведе програма?',code:P5+"\nsale_price = 1499\nif sale_price < min(prices):\n    print('Справжня')\nelse:\n    print('Фальшива')",a:'Фальшива',w:['Справжня','Справжня Фальшива','IndexError'],e:'1499 не менше за 1199, тому виконується else.'},
+{id:'x7',lvl:'hard',g:'hpred',kind:'mc',q:'Що виведе програма?',code:"print(type('5' * 3))",a:"<class 'str'>",w:["<class 'int'>",'555','TypeError'],e:'\'5\' * 3 = \'555\' — це текст, тип str.'},
+{id:'x8',lvl:'hard',g:'hpred',kind:'mc',q:'Що виведе програма?',code:P5+'\nprint(prices[-1] - min(prices))',a:'700',w:['0','1899','650'],e:'1899 − 1199 = 700 грн — на стільки підняли ціну.'}
+];
+
+/* ---------- Рівні і кількість питань ---------- */
+// Усі питання — по 1 балу. Рівень лише впорядковує тест: 8 легких, 7 середніх, 3 важкі.
+var LEVELS={
+ easy:{name:'Легке',cls:'lv-easy',pts:1,count:8},
+ mid:{name:'Середнє',cls:'lv-mid',pts:1,count:7},
+ hard:{name:'Важке',cls:'lv-hard',pts:1,count:3}
+};
+// скільки питань кожної групи брати
+var PLAN={easy:{tf:2,type:3,term:3}, mid:{pred:3,err:2,bug:2}, hard:{build:1,hpred:2}};
+var BYID={}; Q.forEach(function(it){BYID[it.id]=it});
+function pick(level){
+  var ids=[]; Object.keys(PLAN[level]).forEach(function(g){
+    shuffle(Q.filter(function(x){return x.lvl===level&&x.g===g})).slice(0,PLAN[level][g]).forEach(function(x){ids.push(x.id)});
+  });
+  return shuffle(ids);
+}
+
+/* ---------- Стан ---------- */
+var KEY='cs10a-l10-test', TOTAL_SEC=35*60, MAX_SWAPS=5;
+var S=load(KEY,null), timerId=null;
+
+function show(id){['startCard','gameCard','resCard'].forEach(function(c){$(c).classList.toggle('hidden',c!==id)})}
+function persist(){save(KEY,S)}
+
+function makeQ(level,id){
+  var it=BYID[id], q={level:level,id:id,answered:false,sel:null,line:[]};
+  if(it.kind==='tf') q.opts=['Так','Ні'];
+  if(it.kind==='mc') q.opts=shuffle([it.a].concat(it.w));
+  if(it.kind==='build'){
+    var idx=it.p.map(function(_,i){return i}), pool=shuffle(idx);
+    while(pool.map(function(i){return it.p[i]}).join()===it.p.join()) pool=shuffle(idx);
+    q.pool=pool;
+  }
+  return q;
+}
+
+$('sStart').onclick=function(){
+  var name=$('sName').value.trim();
+  if(name.length<3){$('sErr').textContent='Впиши прізвище та імʼя.';$('sName').focus();return}
+  var qs=[];
+  ['easy','mid','hard'].forEach(function(l){pick(l).forEach(function(id){qs.push(makeQ(l,id))})});
+  S={name:name,cls:$('sClass').value.trim(),start:Date.now(),swaps:MAX_SWAPS,cur:0,qs:qs,seen:qs.map(function(q){return q.id}),finished:false};
+  persist(); logStart(); runTest();
+};
+
+function runTest(){show('gameCard'); startTimer(); render()}
+function left(){return TOTAL_SEC-Math.floor((Date.now()-S.start)/1000)}
+function startTimer(){
+  clearInterval(timerId);
+  var tick=function(){
+    var l=left();
+    if(l<=0){finish(true);return}
+    var el=$('hTime');
+    el.textContent=Math.floor(l/60)+':'+('0'+l%60).slice(-2);
+    el.classList.toggle('over',l<=120);
+    $('hBar').style.width=(l/TOTAL_SEC*100)+'%';
+  };
+  tick(); timerId=setInterval(tick,250);
+}
+function answeredCount(){return S.qs.filter(function(q){return q.answered}).length}
+function nextOpen(from){
+  for(var k=1;k<=S.qs.length;k++){var i=(from+k)%S.qs.length;if(!S.qs[i].answered)return i}
+  return -1;
+}
+
+function hud(){
+  $('hWho').textContent=S.name+(S.cls?' • '+S.cls:'');
+  $('hDone').textContent='Бали: '+points()+' • відповіді '+answeredCount()+' / '+S.qs.length;
+  $('hDots').innerHTML=S.qs.map(function(q,i){
+    var c=i===S.cur?'cur':q.answered?(isCorrect(q)?'good':'bad'):'';
+    return '<i class="'+c+'" data-i="'+i+'" title="Питання '+(i+1)+'">'+(i+1)+'</i>';
+  }).join('');
+  [].forEach.call(document.querySelectorAll('#hDots i'),function(d){d.onclick=function(){
+    var i=+d.dataset.i; if(i===S.cur) return; S.cur=i; persist(); render();
+  }});
+  var q=S.qs[S.cur];
+  $('hSwap').disabled=S.swaps<=0||q.answered;
+  $('hSwap').textContent='Інше питання ('+S.swaps+')';
+}
+
+var TITLES={tf:'Так чи ні?',type:'Який тип?',term:'Функції і Thonny',pred:'Що виведе програма?',err:'Яка помилка?',bug:'Знайди помилку',build:'Збери рядок',hpred:'Що виведе програма?'};
+
+function render(){
+  var q=S.qs[S.cur], it=BYID[q.id], L=LEVELS[q.level], h='';
+  h+='<span class="qnum">Питання '+(S.cur+1)+' з '+S.qs.length+'</span><span class="lvl '+L.cls+'">'+L.name+' • 1 бал</span>';
+  h+='<div class="small" style="margin-top:8px;font-weight:800;text-transform:uppercase;letter-spacing:.08em">'+esc(TITLES[it.g])+'</div>';
+  if(it.kind==='mc'||it.kind==='tf'){
+    h+='<div class="prompt">'+esc(it.q)+'</div>';
+    if(it.code) h+='<pre>'+hl(it.code)+'</pre>';
+    var A=q.answered;
+    h+='<div class="opts'+(it.kind==='tf'?' tf':'')+(!A&&q.sel!==null?' has-sel':'')+'">'+q.opts.map(function(o,i){
+      var c=!A?(q.sel===i?' sel':''):(o===it.a?' right':q.sel===i?' wrong':' dim');
+      var mono=it.oc||it.g==='pred'||it.g==='hpred'||it.g==='err'||it.g==='type';
+      return '<button class="opt'+(mono?' code':'')+c+'" data-i="'+i+'"'+(A?' disabled':'')+'><b><span>'+['▲','◆','●','■'][i]+'</span></b><span>'+esc(o)+'</span></button>';
+    }).join('')+'</div>';
+  }
+  if(it.kind==='bug'){
+    h+='<div class="prompt">'+esc(it.q)+' <span class="small">Натисни на неправильний шматок.</span></div>';
+    h+='<div class="tokens">'+it.t.map(function(t,i){
+      var c=!q.answered?(q.sel===i?' sel':''):(i===it.a?' right':q.sel===i?' wrong':'');
+      return '<button class="tok'+c+'" data-i="'+i+'"'+(q.answered?' disabled':'')+'>'+hl(t.trim())+'</button>'}).join('')+'</div>';
+  }
+  if(it.kind==='build'){
+    h+='<div class="prompt">'+esc(it.q)+' <span class="small">Натискай шматки по порядку. Натисни шматок у рядку, щоб повернути його назад.</span></div>';
+    if(q.answered){
+      h+='<div class="build-line '+(isCorrect(q)?'ok':'bad')+'">'+q.line.map(function(i){return '<span class="tok">'+hl(it.p[i])+'</span>'}).join('')+'</div>';
+    } else {
+      h+='<div class="build-line" id="bLine"></div><div class="pool" id="bPool"></div>';
+      h+='<div class="row"><button class="btn ghost sm" id="bClear">Очистити</button></div>';
+    }
+  }
+  if(q.answered){
+    var ok=isCorrect(q), last=nextOpen(S.cur)===-1;
+    var expl=it.kind==='build'?(ok?'Рядок зібрано правильно.':'Правильно так: '+it.p.join(' ')):(it.e||'');
+    if(!ok&&(it.kind==='mc'||it.kind==='tf')) expl='Правильна відповідь: '+it.a+'. '+expl;
+    h+='<div class="feedback '+(ok?'ok':'bad')+'"><b>'+(ok?'Правильно! +1':'Неправильно, 0 балів')+'.</b> '+esc(expl)+'</div>';
+    h+='<div class="teacher"><span class="sp"></span><button class="btn" id="qNext">'+(last?'Підсумок →':'Далі →')+'</button></div>';
+    $('stage').innerHTML=h;
+    $('qNext').onclick=function(){var n=nextOpen(S.cur);if(n===-1){finish(false);return}S.cur=n;persist();render();window.scrollTo({top:$('gameCard').offsetTop-10,behavior:'smooth'})};
+    hud(); return;
+  }
+  h+='<div class="teacher"><button class="btn ghost sm" id="qSkip">Пропустити</button><span class="sp"></span><button class="btn ok" id="qAnswer">Перевірити</button></div>';
+  $('stage').innerHTML=h;
+
+  if(it.kind==='mc'||it.kind==='tf'){
+    [].forEach.call(document.querySelectorAll('.opt'),function(b){b.onclick=function(){q.sel=+b.dataset.i;persist();render()}});
+  }
+  if(it.kind==='bug'){
+    [].forEach.call(document.querySelectorAll('.tokens .tok'),function(b){b.onclick=function(){q.sel=+b.dataset.i;persist();render()}});
+  }
+  if(it.kind==='build') bindBuild(q,it);
+  $('qAnswer').disabled=!ready(q,it);
+  $('qAnswer').onclick=function(){submit()};
+  var others=nextOpen(S.cur);
+  $('qSkip').disabled=others===-1||others===S.cur;
+  $('qSkip').onclick=function(){var n=nextOpen(S.cur);if(n>=0){S.cur=n;persist();render()}};
+  hud();
+}
+function ready(q,it){return it.kind==='build'?q.line.length===it.p.length:q.sel!==null}
+
+function bindBuild(q,it){
+  function draw(){
+    $('bLine').innerHTML=q.line.map(function(i){return '<button class="tok" data-i="'+i+'">'+hl(it.p[i])+'</button>'}).join('');
+    $('bPool').innerHTML=q.pool.filter(function(i){return q.line.indexOf(i)<0}).map(function(i){return '<button class="tok" data-i="'+i+'">'+esc(it.p[i])+'</button>'}).join('');
+    [].forEach.call(document.querySelectorAll('#bPool .tok'),function(b){b.onclick=function(){q.line.push(+b.dataset.i);persist();draw()}});
+    [].forEach.call(document.querySelectorAll('#bLine .tok'),function(b){b.onclick=function(){q.line.splice(q.line.indexOf(+b.dataset.i),1);persist();draw()}});
+    if($('qAnswer')) $('qAnswer').disabled=!ready(q,it);
+  }
+  $('bClear').onclick=function(){q.line=[];persist();draw()};
+  draw();
+}
+
+function isCorrect(q){
+  var it=BYID[q.id];
+  if(!it||!q.answered) return false;
+  if(it.kind==='mc'||it.kind==='tf') return q.opts[q.sel]===it.a;
+  if(it.kind==='bug') return q.sel===it.a;
+  if(it.kind==='build') return q.line.length===it.p.length&&q.line.every(function(v,i){return it.p[v]===it.p[i]});
+  return false;
+}
+
+function submit(){
+  var q=S.qs[S.cur], it=BYID[q.id]; if(q.answered||!ready(q,it)) return;
+  q.answered=true; persist();
+  if(isCorrect(q)){confetti(q.level==='easy'?50:q.level==='mid'?90:160);var sc=$('hDone');sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump')}
+  render();
+}
+
+$('hSwap').onclick=function(){
+  var q=S.qs[S.cur]; if(S.swaps<=0||q.answered) return;
+  var it=BYID[q.id];
+  // спершу шукаємо питання тієї ж групи, потім будь-яке того ж рівня
+  var same=Q.filter(function(x){return x.lvl===q.level&&x.g===it.g&&S.seen.indexOf(x.id)<0});
+  var free=same.length?same:Q.filter(function(x){return x.lvl===q.level&&S.seen.indexOf(x.id)<0});
+  if(!free.length){$('hSwap').textContent='Більше немає питань';return}
+  var nx=free[Math.floor(Math.random()*free.length)];
+  S.swaps--; S.seen.push(nx.id); S.qs[S.cur]=makeQ(q.level,nx.id); persist(); render();
+};
+
+var stopArm=null;
+$('hStop').onclick=function(){
+  var b=this, open=S.qs.length-answeredCount();
+  if(!stopArm){b.textContent=open?'Ще '+open+' без відповіді. Точно?':'Точно завершити?';stopArm=setTimeout(function(){b.textContent='Завершити тест';stopArm=null},4000);return}
+  clearTimeout(stopArm);stopArm=null;b.textContent='Завершити тест';finish(false);
+};
+
+/* ---------- Підсумок ---------- */
+function points(){return S.qs.reduce(function(s,q){return s+(isCorrect(q)?1:0)},0)}
+function maxPoints(){return S.qs.length}
+var MAXP=Object.keys(LEVELS).reduce(function(s,l){return s+LEVELS[l].count},0); // 18
+// оцінка = частка балів × 12 (18 балів → 12)
+function gradeOf(p){return Math.max(1,Math.min(12,Math.round(p/MAXP*12)))}
+function gradeLabel(g){return g>=10?'Високий рівень':g>=7?'Достатній рівень':g>=4?'Середній рівень':'Початковий рівень'}
+
+function finish(timeout){
+  clearInterval(timerId);
+  if(!S.finished){
+    S.finished=true; S.timeout=!!timeout;
+    S.end=Math.min(Date.now(),S.start+TOTAL_SEC*1000); persist();
+    logFinish();
+  }
+  renderResult();
+}
+function fmt(sec){return Math.floor(sec/60)+':'+('0'+sec%60).slice(-2)}
+function ansText(q){
+  var it=BYID[q.id];
+  if(!q.answered) return '—';
+  if(it.kind==='mc'||it.kind==='tf') return q.opts[q.sel];
+  if(it.kind==='bug') return it.t[q.sel].trim();
+  return q.line.map(function(i){return it.p[i]}).join(' ');
+}
+function rightText(q){
+  var it=BYID[q.id];
+  if(it.kind==='mc'||it.kind==='tf') return it.a;
+  if(it.kind==='bug') return it.t[it.a].trim()+(it.e?' — '+it.e:'');
+  return it.p.join(' ');
+}
+function renderResult(){
+  show('resCard');
+  var p=points(), g=gradeOf(p);
+  $('resTitle').textContent='Результат: '+S.name+(S.cls?' • '+S.cls:'');
+  $('resGrade').textContent=g;
+  $('resLbl').textContent=gradeLabel(g)+(S.timeout?' • час вийшов':'');
+  $('resPts').textContent=p+' з '+maxPoints()+' балів';
+  $('resTime').textContent=fmt(Math.floor((S.end-S.start)/1000));
+  var LOG=load(LOG_KEY,[]), n=0; LOG.forEach(function(r,i){if(r.id===S.start)n=i+1});
+  $('resAttempt').textContent='Спроба № '+(n||'?')+' на цьому компʼютері • почато о '+clock(S.start)+', завершено о '+clock(S.end);
+  $('resAttempt').style.background=n>1?'var(--warn)':'';
+  $('resAttempt').style.color=n>1?'#1a0b3d':'';
+  renderLog();
+  $('resLvl').innerHTML=['easy','mid','hard'].map(function(l){
+    var qs=S.qs.filter(function(q){return q.level===l}), ok=qs.filter(isCorrect).length;
+    return '<div class="'+LEVELS[l].cls+'">'+LEVELS[l].name+'<b>'+ok+' / '+qs.length+'</b></div>';
+  }).join('');
+  var rows='<tr><th>№</th><th>Питання</th><th>Твоя відповідь</th><th>Правильно</th><th>Бали</th></tr>';
+  S.qs.forEach(function(q,i){
+    var it=BYID[q.id], ok=isCorrect(q), code=it.kind!=='tf'&&it.g!=='term'||it.oc;
+    var label=it.kind==='build'?it.q:it.kind==='bug'?it.q+' '+it.t.join(' '):it.q+(it.code?' '+it.code.replace(/\n/g,' ⏎ '):'');
+    rows+='<tr><td><b>'+(i+1)+'</b><div class="small">'+LEVELS[q.level].name+'</div></td><td class="small'+(it.code||it.kind==='bug'?' code':'')+'">'+esc(label)+'</td>'+
+      '<td class="'+(code?'code':'')+'"><span class="'+(ok?'ok-t':'bad-t')+'">'+(ok?'✓ ':'✗ ')+'</span>'+esc(ansText(q))+'</td>'+
+      '<td class="small'+(code?' code':'')+'">'+(ok?'':esc(rightText(q)))+'</td>'+
+      '<td><b>'+(ok?1:0)+' / 1</b></td></tr>';
+  });
+  $('resTable').innerHTML=rows;
+  var sc='<tr><th>Бали</th>', sg='<tr><th>Оцінка</th>';
+  for(var k=1;k<=12;k++){
+    var lo=-1,hi=-1; for(var pp=0;pp<=MAXP;pp++){if(gradeOf(pp)===k){if(lo<0)lo=pp;hi=pp}}
+    if(lo<0) continue;
+    sc+='<td'+(k===g?' style="background:var(--gold);color:#1a0b3d;font-weight:900"':'')+'>'+(lo===hi?hi:lo+'–'+hi)+'</td>';
+    sg+='<td'+(k===g?' style="background:var(--gold);color:#1a0b3d;font-weight:900"':'')+'>'+k+'</td>';
+  }
+  $('resScale').innerHTML=sc+'</tr>'+sg+'</tr>';
+  if(g>=7) confetti(220);
+}
+
+/* ---------- Журнал спроб і PIN учителя ---------- */
+// Журнал не стирається кнопкою «Новий учень». Кожен старт тесту записується.
+var LOG_KEY='cs10a-l10-log';
+function clock(ms){var d=new Date(ms);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function day(ms){var d=new Date(ms);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)}
+function logStart(){var L=load(LOG_KEY,[]);L.push({id:S.start,name:S.name,cls:S.cls,start:S.start});save(LOG_KEY,L)}
+function logFinish(){
+  var L=load(LOG_KEY,[]), r=null; L.forEach(function(x){if(x.id===S.start)r=x});
+  if(!r){r={id:S.start,name:S.name,cls:S.cls,start:S.start};L.push(r)}
+  var p=points(); r.end=S.end; r.points=p; r.grade=gradeOf(p); r.timeout=S.timeout; save(LOG_KEY,L);
+}
+function renderLog(){
+  var L=load(LOG_KEY,[]);
+  $('logTable').innerHTML='<tr><th>№</th><th>Дата</th><th>Початок</th><th>Учень</th><th>Оцінка</th></tr>'+L.map(function(r,i){
+    var cur=S&&r.id===S.start;
+    return '<tr'+(cur?' style="background:rgba(255,210,63,.15)"':'')+'><td><b>'+(i+1)+'</b></td><td>'+day(r.start)+'</td><td>'+clock(r.start)+(r.end?'–'+clock(r.end):'')+'</td><td>'+esc(r.name)+(r.cls?' • '+esc(r.cls):'')+'</td><td>'+
+      (r.grade?'<b>'+r.grade+'</b> <span class="small">('+r.points+' б.)</span>':'<span class="bad-t">не завершено</span>')+'</td></tr>';
+  }).join('');
+}
+// PIN зберігається як хеш, щоб його не було видно в коді сторінки.
+// Щоб змінити PIN: відкрий консоль (F12) і введи pinHash('новий PIN'), отримане число встав у PIN_HASH.
+function pinHash(s){var h=5381;s=String(s)+'|cs10a-l10';for(var i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h}
+window.pinHash=pinHash;
+var PIN_HASH=1134797321;
+$('resNew').onclick=function(){
+  $('pinBox').classList.remove('hidden'); this.classList.add('hidden'); $('pinIn').value=''; $('pinErr').textContent=''; $('pinIn').focus();
+};
+function tryPin(){
+  if(pinHash($('pinIn').value.trim())!==PIN_HASH){$('pinErr').textContent='Неправильний PIN';$('pinIn').value='';return}
+  $('pinBox').classList.add('hidden'); $('resNew').classList.remove('hidden');
+  S=null; try{localStorage.removeItem(KEY)}catch(e){}
+  $('sName').value='';$('sClass').value='';$('sErr').textContent='';
+  show('startCard'); window.scrollTo({top:0,behavior:'smooth'});
+}
+$('pinOk').onclick=tryPin;
+$('pinIn').onkeydown=function(e){if(e.key==='Enter')tryPin()};
+
+/* ---------- Конфеті ---------- */
+var cv=$('confetti'),cx=cv.getContext('2d'),parts=[],raf=null;
+function confetti(n){
+  cv.width=innerWidth;cv.height=innerHeight;
+  var cols=['#ffd23f','#ff3d8b','#00e5ff','#2ee59d','#7b2ff7','#ff7a3d'];
+  for(var i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*innerWidth*.5,y:innerHeight*.35,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,s:6+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],life:120+Math.random()*60});
+  if(!raf)raf=requestAnimationFrame(step);
+}
+function step(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(function(p){return p.life-->0&&p.y<cv.height+40});
+  parts.forEach(function(p){p.vy+=.45;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()});
+  raf=parts.length?requestAnimationFrame(step):null;
+}
+
+/* ---------- Відновлення після оновлення сторінки ---------- */
+// якщо збережений тест містить питання, яких уже немає в базі (стара версія сторінки), — замінюємо їх
+if(S&&S.qs){
+  var broken=false;
+  S.qs.forEach(function(q,i){
+    if(BYID[q.id]) return;
+    broken=true;
+    var free=Q.filter(function(x){return x.lvl===q.level&&S.qs.every(function(y){return y.id!==x.id})});
+    if(!free.length) free=Q.filter(function(x){return x.lvl===q.level});
+    var nx=free[Math.floor(Math.random()*free.length)];
+    S.qs[i]=makeQ(q.level,nx.id); if(S.seen) S.seen.push(nx.id);
+  });
+  if(S.cur==null||S.cur>=S.qs.length) S.cur=0;
+  if(broken) persist();
+}
+if(S&&S.qs){
+  if(S.finished) renderResult();
+  else if(left()<=0) finish(true);
+  else runTest();
+}
+})();
+</script>
+</body>
+</html>
